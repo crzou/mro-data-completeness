@@ -1,0 +1,53 @@
+"""Connectors: one per source system, each returning canonical records (docs/model.md, section 4)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+from mro_completeness.connectors.assets import AssetsConnector
+from mro_completeness.connectors.base import Connector
+from mro_completeness.connectors.parts_issues import PartsIssuesConnector
+from mro_completeness.connectors.sensor_readings import SensorReadingsConnector
+from mro_completeness.connectors.work_orders import WorkOrdersConnector
+from mro_completeness.model import Dataset, LoadResult
+
+__all__ = [
+    "AssetsConnector",
+    "Connector",
+    "LoadResult",
+    "PartsIssuesConnector",
+    "SensorReadingsConnector",
+    "WorkOrdersConnector",
+    "load_dataset",
+]
+
+
+def load_dataset(folder: Path | str) -> Dataset:
+    """Run every connector on one organization's folder and bundle the results."""
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise FileNotFoundError(f"No data folder at {folder}")
+
+    assets = AssetsConnector().load(folder)
+    work_orders = WorkOrdersConnector().load(folder)
+    parts_issues = PartsIssuesConnector().load(folder)
+    sensor_readings = SensorReadingsConnector().load(folder)
+    results: list[LoadResult] = [assets, work_orders, parts_issues, sensor_readings]
+
+    timestamps: list[datetime] = []
+    for work_order in work_orders.records:
+        timestamps += [t for t in (work_order.reported_at, work_order.completed_at) if t is not None]
+    timestamps += [p.issued_at for p in parts_issues.records if p.issued_at is not None]
+    timestamps += [r.measured_at for r in sensor_readings.records]
+    if not timestamps:
+        raise ValueError(f"No readable timestamps in any source in {folder}")
+
+    return Dataset(
+        assets=assets.records,
+        work_orders=work_orders.records,
+        parts_issues=parts_issues.records,
+        sensor_readings=sensor_readings.records,
+        anomalies=[anomaly for result in results for anomaly in result.anomalies],
+        data_observed_until=max(timestamps),
+    )

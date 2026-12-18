@@ -1,0 +1,41 @@
+asset_id,asset_name,asset_type,location,installed_on
+CL-01,Chair 1 - Base Camp Quad,chairlift,Base area,2015-10-22
+CL-02,Chair 2 - Summit Express,chairlift,Summit,2000-08-05
+CL-03,Chair 3 - Fox Run Triple,chairlift,Fox Run,2008-09-28
+CL-04,Chair 4 - Bluebird Six,chairlift,Bluebird Bowl,2013-08-02
+CL-05,Chair 5 - Ridgeline Double,chairlift,Ridgeline,1999-03-24
+CL-06,Chair 6 - Glacier Quad,chairlift,Glacier,2010-07-27
+SC-01,Snowcat 1,snowcat,Maintenance shop,2014-03-01
+SC-02,Snowcat 2,snowcat,Maintenance shop,2004-03-28
+SC-03,Snowcat 3,snowcat,Maintenance shop,2018-06-24
+SC-04,Snowcat 4,snowcat,Maintenance shop,2011-12-14
+SC-05,Snowcat 5,snowcat,Maintenance shop,2018-06-07
+SC-06,Snowcat 6,snowcat,Maintenance shop,2019-05-20
+SC-07,Snowcat 7,snowcat,Maintenance shop,2014-09-16
+SC-08,Snowcat 8,snowcat,Maintenance shop,2010-10-01
+SG-01,Snow gun 1,snow_gun,Lower Ridgeline,2013-11-26
+SG-02,Snow gun 2,snow_gun,Lower Ridgeline,2004-08-11
+SG-03,Snow gun 3,snow_gun,Lower Ridgeline,2015-10-01
+SG-04,Snow gun 4,snow_gun,Lower Ridgeline,2021-03-08
+SG-05,Snow gun 5,snow_gun,Lower Ridgeline,2011-01-24
+SG-06,Snow gun 6,snow_gun,Lower Ridgeline,2001-12-19
+SG-07,Snow gun 7,snow_gun,Fox Run,2008-06-13
+SG-08,Snow gun 8,snow_gun,Fox Run,2011-11-08
+SG-09,Snow gun 9,snow_gun,Fox Run,2019-03-23
+SG-10,Snow gun 10,snow_gun,Fox Run,2016-07-18
+SG-11,Snow gun 11,snow_gun,Fox Run,2001-03-09
+SG-12,Snow gun 12,snow_gun,Easy Street,2014-07-08
+SG-13,Snow gun 13,snow_gun,Easy Street,2010-11-11
+SG-14,Snow gun 14,snow_gun,Easy Street,2000-02-23
+SG-15,Snow gun 15,snow_gun,Easy Street,2021-09-19
+SG-16,Snow gun 16,snow_gun,Easy Street,2020-04-05
+SG-17,Snow gun 17,snow_gun,Bluebird,2009-11-27
+SG-18,Snow gun 18,snow_gun,Bluebird,1999-01-26
+SG-19,Snow gun 19,snow_gun,Bluebird,2016-05-11
+SG-20,Snow gun 20,snow_gun,Bluebird,2007-11-24
+SG-21,Snow gun 21,snow_gun,Bluebird,2005-09-04
+SG-22,Snow gun 22,snow_gun,Timberline,2021-07-26
+SG-23,Snow gun 23,snow_gun,Timberline,2002-05-13
+SG-24,Snow gun 24,snow_gun,Timberline,1998-12-05
+SG-25,Snow gun 25,snow_gun,Timberline,1999-05-22
+SG-26,Snow gun 26,snow_gun,Timberline,2020-10-06

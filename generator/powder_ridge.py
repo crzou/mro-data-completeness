@@ -1,0 +1,578 @@
+"""Synthetic maintenance data for Powder Ridge, a fictional ski resort (docs/model.md, sections 2, 3, 11).
+
+The generator first builds clean, internally consistent data (every work order has its asset ID, failure
+mode, technician and labor; every part is linked), then plants the gaps listed in section 11 and records
+each one in _planted.json. The tool never reads _planted.json; tests use it as the answer key.
+
+Everything random comes from one random.Random(seed). Without --seed a seed is drawn and recorded in
+_planted.json, so any dataset can be regenerated exactly.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import random
+import tomllib
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+FAILURE_MODES_TOML = Path(__file__).resolve().parent.parent / "mro_completeness" / "failure_modes.toml"
+
+PERIOD_START = datetime(2023, 11, 1)
+PERIOD_END = datetime(2026, 10, 31, 23, 59)
+SENSOR_WINDOW_HOURS = 72  # matches tasks.toml; used to plant abnormal readings before failures
+READING_INTERVAL_HOURS = 12
+
+# --- Assets ---------------------------------------------------------------------------------
+
+CHAIRLIFT_NAMES = [
+    "Base Camp Quad", "Summit Express", "Fox Run Triple", "Bluebird Six", "Ridgeline Double",
+    "Glacier Quad",
+]
+CHAIRLIFT_LOCATIONS = ["Base area", "Summit", "Fox Run", "Bluebird Bowl", "Ridgeline", "Glacier"]
+SNOW_GUN_TRAILS = ["Lower Ridgeline", "Fox Run", "Easy Street", "Bluebird", "Timberline"]
+TECHNICIANS = [
+    "A. Moreau", "J. Lindqvist", "K. Tanaka", "R. Okafor", "S. Novak", "M. Haddad", "T. Brennan",
+    "L. Ferreira",
+]
+
+# --- Operating seasons (when failures happen and sensors report) ----------------------------
+
+
+def _windows(pairs: list[tuple[tuple[int, int, int], tuple[int, int, int]]]) -> list[tuple[datetime, datetime]]:
+    return [(datetime(*start), datetime(*end)) for start, end in pairs]
+
+
+OPERATING_SEASONS = {
+    # Chairlifts run in winter and for summer sightseeing and biking.
+    "chairlift": _windows([
+        ((2023, 12, 1), (2024, 4, 15)), ((2024, 6, 15), (2024, 9, 30)),
+        ((2024, 12, 1), (2025, 4, 15)), ((2025, 6, 15), (2025, 9, 30)),
+        ((2025, 12, 1), (2026, 4, 15)), ((2026, 6, 15), (2026, 9, 30)),
+    ]),
+    "snowcat": _windows([
+        ((2023, 11, 15), (2024, 4, 30)), ((2024, 11, 15), (2025, 4, 30)),
+        ((2025, 11, 15), (2026, 4, 30)),
+    ]),
+    "snow_gun": _windows([
+        ((2023, 11, 1), (2024, 3, 15)), ((2024, 11, 1), (2025, 3, 15)),
+        ((2025, 11, 1), (2026, 3, 15)),
+    ]),
+}
+PREVENTIVE_SEASONS = _windows([
+    ((2024, 5, 1), (2024, 10, 31)), ((2025, 5, 1), (2025, 10, 31)), ((2026, 5, 1), (2026, 10, 31)),
+])
+
+# --- Failure modes ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FailureProfile:
+    asset_type: str
+    base_count: int | None  # corrective work orders over the whole period; None = rare (1 to 3)
+    repair_hours: tuple[float, float]
+    symptoms: list[str]  # each contains a keyword for this mode from failure_modes.toml
+    parts: list[tuple[str, str]]  # (part_number, description)
+    abnormal_metrics: list[tuple[str, str]] = field(default_factory=list)  # (metric, "high" | "low")
+
+
+FAILURE_PROFILES: dict[str, FailureProfile] = {
+    "brake_fault": FailureProfile(
+        "chairlift", 18, (2, 10),
+        ["Service brake slow to engage on daily stop test",
+         "Rollback of about 1 m on restart after e-stop",
+         "Stopping distance over limit on morning check",
+         "Brake fault alarm on drive panel, lift stopped 20 min"],
+        [("LFT-1101", "Brake pad set"), ("LFT-1102", "Brake caliper seal kit")],
+        [("motor_current_a", "high")],
+    ),
+    "gearbox_wear": FailureProfile(
+        "chairlift", 9, (8, 72),
+        ["Gearbox whining under load",
+         "Oil sample from gearbox shows metal particles",
+         "Grinding gear noise at full speed"],
+        [("LFT-1201", "Gearbox oil 20 L"), ("LFT-1202", "Gearbox output shaft seal")],
+        [("gearbox_temp_c", "high"), ("vibration_mm_s", "high")],
+    ),
+    "bullwheel_bearing": FailureProfile(
+        "chairlift", 7, (12, 96),
+        ["Knocking from bullwheel at top terminal",
+         "Bullwheel bearing running hot",
+         "Low rumble at bullwheel, bearing suspected"],
+        [("LFT-1301", "Bullwheel bearing"), ("LFT-1302", "Bearing grease 5 kg")],
+        [("vibration_mm_s", "high")],
+    ),
+    "drive_motor_fault": FailureProfile(
+        "chairlift", 14, (3, 24),
+        ["Drive trip on overcurrent during morning start",
+         "Main motor running hot, VFD fault code",
+         "Motor will not come up to speed"],
+        [("LFT-1401", "Main contactor"), ("LFT-1402", "Drive cooling fan")],
+        [("motor_current_a", "high")],
+    ),
+    "haul_rope_wear": FailureProfile(
+        "chairlift", None, (24, 120),
+        ["Broken wire found on haul rope during inspection",
+         "Haul rope diameter reduced near splice"],
+        [("LFT-1501", "Haul rope splice kit")],
+        [("vibration_mm_s", "high")],
+    ),
+    "hydraulic_leak": FailureProfile(
+        "snowcat", 28, (2, 12),
+        ["Hydraulic oil leaking from blade cylinder",
+         "Leak at tiller hose fitting, oil on snow",
+         "Hydraulic pressure dropping, reservoir low"],
+        [("CAT-2101", "Hydraulic hose assembly"), ("CAT-2102", "Hydraulic oil 20 L"),
+         ("CAT-2103", "O-ring kit")],
+    ),
+    "engine_overheat": FailureProfile(
+        "snowcat", 16, (2, 10),
+        ["Engine temp warning on long climb, coolant low",
+         "Overheating on long grooming shifts",
+         "Radiator packed with snow, overheat alarm"],
+        [("CAT-2201", "Coolant 20 L"), ("CAT-2202", "Thermostat"), ("CAT-2203", "Radiator hose")],
+    ),
+    "track_damage": FailureProfile(
+        "snowcat", None, (6, 48),
+        ["Bent grouser bars on left track",
+         "Track belt cut on rocks near summit",
+         "Missing cleat on right track"],
+        [("CAT-2301", "Grouser bar"), ("CAT-2302", "Track belt section")],
+    ),
+    "nozzle_clog": FailureProfile(
+        "snow_gun", 60, (0.5, 3),
+        ["Nozzles clogged, poor spray pattern",
+         "Several nozzles plugged with sediment",
+         "Uneven spray pattern, wet snow"],
+        [("SNG-3101", "Nozzle set"), ("SNG-3102", "Inline water filter")],
+        [("water_pressure_bar", "high"), ("air_flow_m3_min", "low")],
+    ),
+    "valve_freeze": FailureProfile(
+        "snow_gun", 40, (1, 6),
+        ["Water valve frozen shut overnight",
+         "Valve will not open, iced up",
+         "Drain valve froze, gun will not start"],
+        [("SNG-3201", "Water valve assembly"), ("SNG-3202", "Heat trace cable")],
+        [("water_pressure_bar", "low"), ("air_flow_m3_min", "low")],
+    ),
+    "hose_burst": FailureProfile(
+        "snow_gun", 22, (1, 5),
+        ["Supply hose burst at hydrant",
+         "Hose split at coupling, water spraying",
+         "Burst hose at hydrant connection"],
+        [("SNG-3301", "Supply hose 1.5 in, 25 m"), ("SNG-3302", "Hose coupling")],
+        [("water_pressure_bar", "low")],
+    ),
+}
+
+PREVENTIVE_WORK = {
+    "chairlift": (["Scheduled annual inspection", "Routine lubrication of sheaves",
+                   "Regulatory load test"],
+                  [("LFT-1001", "Grease cartridge"), ("LFT-1002", "Sheave liner")]),
+    "snowcat": (["Annual 500 h service", "End-of-season inspection", "Pre-season service"],
+                [("CAT-2001", "Engine oil filter"), ("CAT-2002", "Fuel filter")]),
+    "snow_gun": (["Pre-season check and pressure test", "End-of-season drain and store"],
+                 [("SNG-3001", "O-ring set")]),
+}
+PREVENTIVE_BASE_COUNT = 80
+
+# --- Planted gap rates (section 11) ---------------------------------------------------------
+
+FREE_TEXT_ASSET_REF_SHARE = 0.15  # of all work orders
+MISSING_FAILURE_MODE_SHARE = 0.10  # of corrective work orders
+MISSING_LABOR_OR_TECHNICIAN_SHARE = 0.08  # of corrective work orders
+UNLINKED_PARTS_ISSUE_SHARE = 0.12  # of parts issues
+BARE_NUMBER_REFS = 3  # free-text refs that are just a number, so several assets match
+NO_MATCH_REFS = ["see notes", "unknown", "same as last time"]  # free text that names no asset
+RECENT_CORRECTIVE_EVENTS = 2  # not a gap: repairs whose follow-up window is still open
+RECENT_WINDOW = (datetime(2026, 8, 10), datetime(2026, 9, 20))
+COMPLETED_BEFORE_REPORTED = 2
+DUPLICATED_WORK_ORDERS = 1
+
+
+# --- Internal working records ---------------------------------------------------------------
+
+
+@dataclass
+class GenAsset:
+    asset_id: str
+    number: int
+    asset_name: str
+    asset_type: str
+    location: str
+    installed_on: date
+    ref_variants: list[str]
+
+
+@dataclass
+class GenWorkOrder:
+    work_order_id: str
+    asset: GenAsset
+    work_type: str
+    reported_at: datetime
+    completed_at: datetime
+    symptom_text: str
+    failure_mode: str | None
+    technician: str
+    labor_hours: float
+    # What gets written; gaps change these, the fields above keep the truth.
+    written: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
+class GenPartsIssue:
+    issue_id: str
+    work_order: GenWorkOrder
+    part_number: str
+    part_description: str
+    quantity: int
+    issued_at: datetime
+    linked: bool = True
+
+
+def _iso(moment: datetime) -> str:
+    return moment.isoformat(timespec="minutes")
+
+
+def _random_moment(rng: random.Random, start: datetime, end: datetime) -> datetime:
+    minutes = int((end - start).total_seconds() // 60)
+    moment = start + timedelta(minutes=rng.randrange(minutes))
+    return moment.replace(minute=(moment.minute // 5) * 5)
+
+
+def _load_domain() -> dict:
+    with FAILURE_MODES_TOML.open("rb") as handle:
+        return tomllib.load(handle)["asset_types"]
+
+
+def _build_assets(rng: random.Random) -> list[GenAsset]:
+    assets: list[GenAsset] = []
+
+    def installed() -> date:
+        return date(rng.randint(1998, 2022), rng.randint(1, 12), rng.randint(1, 28))
+
+    for n in range(1, 7):
+        name = f"Chair {n} - {CHAIRLIFT_NAMES[n - 1]}"
+        variants = [f"Lift {n}", f"chair {n}", CHAIRLIFT_NAMES[n - 1], f"CL{n}", f"cl {n:02d}"]
+        assets.append(GenAsset(f"CL-{n:02d}", n, name, "chairlift", CHAIRLIFT_LOCATIONS[n - 1],
+                               installed(), rng.sample(variants, 2)))
+    for n in range(1, 9):
+        variants = [f"Cat {n}", f"cat #{n}", f"SC{n}", f"Snowcat {n}", f"groomer {n}"]
+        assets.append(GenAsset(f"SC-{n:02d}", n, f"Snowcat {n}", "snowcat", "Maintenance shop",
+                               installed(), rng.sample(variants, 2)))
+    for n in range(1, 27):
+        trail = SNOW_GUN_TRAILS[(n - 1) * len(SNOW_GUN_TRAILS) // 26]
+        variants = [f"gun {n}", f"SG{n}", f"Gun #{n}", f"snow gun {n}"]
+        assets.append(GenAsset(f"SG-{n:02d}", n, f"Snow gun {n}", "snow_gun", trail,
+                               installed(), rng.sample(variants, 2)))
+    return assets
+
+
+def _jittered(rng: random.Random, base: int) -> int:
+    return max(1, round(base * rng.uniform(0.8, 1.2)))
+
+
+def _build_work_orders(rng: random.Random, assets: list[GenAsset]) -> list[GenWorkOrder]:
+    by_type: dict[str, list[GenAsset]] = {}
+    for asset in assets:
+        by_type.setdefault(asset.asset_type, []).append(asset)
+
+    drafts: list[GenWorkOrder] = []
+    margin = timedelta(hours=SENSOR_WINDOW_HOURS + 24)  # whole sensor window inside the season
+    for mode, profile in FAILURE_PROFILES.items():
+        count = rng.randint(1, 3) if profile.base_count is None else _jittered(rng, profile.base_count)
+        seasons = OPERATING_SEASONS[profile.asset_type]
+        for _ in range(count):
+            start, end = rng.choice(seasons)
+            reported = _random_moment(rng, start + margin, end - timedelta(days=1))
+            if profile.asset_type == "chairlift":  # lifts fail while running, in the daytime
+                reported = reported.replace(hour=rng.randint(8, 16))
+            hours = rng.uniform(*profile.repair_hours)
+            crew = rng.choice([1, 1, 2])
+            drafts.append(GenWorkOrder(
+                work_order_id="",
+                asset=rng.choice(by_type[profile.asset_type]),
+                work_type="corrective",
+                reported_at=reported,
+                completed_at=reported + timedelta(minutes=round(hours * 60 / 5) * 5),
+                symptom_text=rng.choice(profile.symptoms),
+                failure_mode=mode,
+                technician=rng.choice(TECHNICIANS),
+                labor_hours=round(min(hours, 16) * crew * rng.uniform(0.6, 1.0), 1),
+            ))
+
+    # A few lift repairs late in the last summer, so some repairs are too recent to judge whether
+    # they held (section 6, "not yet observable") whatever the draw.
+    late_summer = [w for w in drafts if w.asset.asset_type == "chairlift"
+                   and FAILURE_PROFILES[w.failure_mode].base_count is not None]  # type: ignore[index]
+    for work_order in rng.sample(late_summer, RECENT_CORRECTIVE_EVENTS):
+        repair = work_order.completed_at - work_order.reported_at
+        work_order.reported_at = _random_moment(rng, *RECENT_WINDOW).replace(hour=rng.randint(8, 16))
+        work_order.completed_at = work_order.reported_at + repair
+
+    for _ in range(_jittered(rng, PREVENTIVE_BASE_COUNT)):
+        asset = rng.choice(assets)
+        texts, _parts = PREVENTIVE_WORK[asset.asset_type]
+        start, end = rng.choice(PREVENTIVE_SEASONS)
+        reported = _random_moment(rng, start, end - timedelta(days=1)).replace(hour=rng.randint(7, 10))
+        hours = rng.uniform(2, 8)
+        drafts.append(GenWorkOrder(
+            work_order_id="",
+            asset=asset,
+            work_type="preventive",
+            reported_at=reported,
+            completed_at=reported + timedelta(minutes=round(hours * 60 / 5) * 5),
+            symptom_text=rng.choice(texts),
+            failure_mode=None,
+            technician=rng.choice(TECHNICIANS),
+            labor_hours=round(hours * rng.uniform(0.8, 1.0), 1),
+        ))
+
+    drafts.sort(key=lambda w: (w.reported_at, w.asset.asset_id))
+    for index, work_order in enumerate(drafts):
+        work_order.work_order_id = f"WO-{10001 + index}"
+        work_order.written = {
+            "work_order_id": work_order.work_order_id,
+            "asset_ref": work_order.asset.asset_id,
+            "work_type": work_order.work_type,
+            "reported_at": _iso(work_order.reported_at),
+            "completed_at": _iso(work_order.completed_at),
+            "symptom_text": work_order.symptom_text,
+            "failure_mode": work_order.failure_mode or "",
+            "technician": work_order.technician,
+            "labor_hours": f"{work_order.labor_hours:.1f}",
+        }
+    return drafts
+
+
+def _build_parts_issues(rng: random.Random, work_orders: list[GenWorkOrder]) -> list[GenPartsIssue]:
+    issues: list[GenPartsIssue] = []
+    for work_order in work_orders:
+        if work_order.work_type == "corrective":
+            if rng.random() > 0.85:
+                continue
+            catalog = FAILURE_PROFILES[work_order.failure_mode].parts  # type: ignore[index]
+            picks = rng.sample(catalog, rng.randint(1, len(catalog)))
+        else:
+            if rng.random() > 0.5:
+                continue
+            picks = [rng.choice(PREVENTIVE_WORK[work_order.asset.asset_type][1])]
+        repair = work_order.completed_at - work_order.reported_at
+        latest = min(repair, timedelta(hours=20))
+        for part_number, description in picks:
+            offset = timedelta(minutes=rng.randint(15, max(16, int(latest.total_seconds() // 60))))
+            issues.append(GenPartsIssue("", work_order, part_number, description,
+                                        rng.choice([1, 1, 1, 2, 4]), work_order.reported_at + offset))
+    issues.sort(key=lambda p: (p.issued_at, p.part_number))
+    for index, issue in enumerate(issues):
+        issue.issue_id = f"PI-{50001 + index}"
+    return issues
+
+
+def _build_sensor_rows(
+    rng: random.Random, assets: list[GenAsset], work_orders: list[GenWorkOrder], domain: dict
+) -> list[list[str]]:
+    """Readings every READING_INTERVAL_HOURS while each asset type operates.
+
+    Asset types with no sensor_normal_ranges in failure_modes.toml (snowcats) get no rows at all. Before
+    most corrective failures the matching metrics drift out of the normal range over the sensor window.
+    """
+    rows: list[list[str]] = []
+    window = timedelta(hours=SENSOR_WINDOW_HOURS)
+    for asset in assets:
+        ranges: dict[str, list[float]] = domain[asset.asset_type].get("sensor_normal_ranges", {})
+        if not ranges:
+            continue
+        # (metric, start, end, target value at end) for failures whose readings drift
+        drifts: list[tuple[str, datetime, datetime, float]] = []
+        for work_order in work_orders:
+            if work_order.asset is not asset or work_order.work_type != "corrective":
+                continue
+            if rng.random() > 0.75:
+                continue  # not every failure shows up in the readings beforehand
+            for metric, direction in FAILURE_PROFILES[work_order.failure_mode].abnormal_metrics:  # type: ignore[index]
+                low, high = ranges[metric]
+                span = high - low
+                target = high + 0.2 * span if direction == "high" else low - 0.35 * span
+                drifts.append((metric, work_order.reported_at - window, work_order.reported_at, target))
+
+        baselines = {m: (lo + hi) / 2 + rng.uniform(-0.1, 0.1) * (hi - lo) for m, (lo, hi) in ranges.items()}
+        for season_start, season_end in OPERATING_SEASONS[asset.asset_type]:
+            moment = season_start
+            while moment <= season_end:
+                for metric, (low, high) in ranges.items():
+                    value = baselines[metric] + rng.gauss(0, 0.05 * (high - low))
+                    for drift_metric, start, end, target in drifts:
+                        if drift_metric == metric and start <= moment <= end:
+                            progress = (moment - start) / (end - start)
+                            value += (target - baselines[metric]) * progress
+                    rows.append([asset.asset_id, _iso(moment), metric, f"{value:.1f}"])
+                moment += timedelta(hours=READING_INTERVAL_HOURS)
+    return rows
+
+
+def generate(out_folder: Path | str, seed: int | None = None) -> dict:
+    """Write the four CSVs and _planted.json to out_folder. Returns the planted-gap record."""
+    if seed is None:
+        seed = random.SystemRandom().randrange(2**32)
+    rng = random.Random(seed)
+    domain = _load_domain()
+    out = Path(out_folder)
+    out.mkdir(parents=True, exist_ok=True)
+
+    assets = _build_assets(rng)
+    work_orders = _build_work_orders(rng, assets)
+    issues = _build_parts_issues(rng, work_orders)
+    sensor_rows = _build_sensor_rows(rng, assets, work_orders, domain)
+    corrective = [w for w in work_orders if w.work_type == "corrective"]
+
+    planted: dict = {
+        "seed": seed,
+        "organization": "Powder Ridge",
+        "period": {"start": _iso(PERIOD_START), "end": _iso(PERIOD_END)},
+        "counts": {},
+        "free_text_asset_ref": [],
+        "missing_failure_mode": [],
+        "missing_labor_or_technician": [],
+        "unlinked_parts_issue": [],
+        "missing_source": [],
+        "rare_failure_modes": [],
+        "anomalies": [],
+        # Not a gap: corrective work orders placed late on purpose so their follow-up window is
+        # still open at the end of the data (they should count as not yet observable).
+        "recent_corrective_events": [
+            w.work_order_id for w in corrective if w.reported_at >= RECENT_WINDOW[0]
+        ],
+    }
+
+    # Anomalies first, on work orders that get no other gap, so each anomaly is clean to check.
+    anomaly_pool = rng.sample(corrective, COMPLETED_BEFORE_REPORTED + DUPLICATED_WORK_ORDERS + 2)
+    anomaly_ids = {w.work_order_id for w in anomaly_pool}
+    backwards = anomaly_pool[:COMPLETED_BEFORE_REPORTED]
+    duplicated = anomaly_pool[COMPLETED_BEFORE_REPORTED:COMPLETED_BEFORE_REPORTED + DUPLICATED_WORK_ORDERS]
+    bad_date, bad_hours = anomaly_pool[-2:]
+    for work_order in backwards:
+        wrong = work_order.reported_at - timedelta(days=1) + timedelta(hours=rng.randint(1, 12))
+        wrong = min(wrong, work_order.reported_at - timedelta(hours=1))
+        work_order.written["completed_at"] = _iso(wrong)
+        planted["anomalies"].append({"kind": "completed_before_reported", "source": "work_orders",
+                                     "record_id": work_order.work_order_id})
+    for work_order in duplicated:
+        planted["anomalies"].append({"kind": "duplicate_id", "source": "work_orders",
+                                     "record_id": work_order.work_order_id})
+    bad_date.written["reported_at"] = bad_date.reported_at.strftime("%d/%m/%Y %H:%M")
+    planted["anomalies"].append({"kind": "unparseable_value", "source": "work_orders",
+                                 "record_id": bad_date.work_order_id, "field": "reported_at",
+                                 "written": bad_date.written["reported_at"]})
+    hours, minutes = divmod(round(bad_hours.labor_hours * 60), 60)
+    bad_hours.written["labor_hours"] = f"{hours}h{minutes:02d}"
+    planted["anomalies"].append({"kind": "unparseable_value", "source": "work_orders",
+                                 "record_id": bad_hours.work_order_id, "field": "labor_hours",
+                                 "written": bad_hours.written["labor_hours"]})
+
+    eligible = [w for w in work_orders if w.work_order_id not in anomaly_ids]
+    eligible_corrective = [w for w in eligible if w.work_type == "corrective"]
+
+    # Free-text asset_ref: recurring variants per asset, a few bare numbers, a few that match nothing.
+    # Bare numbers and no-match text go on corrective work orders, where they block events. A bare
+    # number of 6 or less matches a chairlift, a snowcat and a snow gun, so the ambiguity is real.
+    bare = rng.sample([w for w in eligible_corrective if w.asset.number <= 6], BARE_NUMBER_REFS)
+    no_match = rng.sample([w for w in eligible_corrective if w not in bare], len(NO_MATCH_REFS))
+    variants_needed = round(FREE_TEXT_ASSET_REF_SHARE * len(work_orders)) - len(bare) - len(no_match)
+    free_text = bare + no_match + rng.sample(
+        [w for w in eligible if w not in bare and w not in no_match], variants_needed)
+    free_text.sort(key=lambda w: w.work_order_id)
+    for work_order in free_text:
+        if work_order in bare:
+            kind, text = "bare_number", str(work_order.asset.number)
+        elif work_order in no_match:
+            kind, text = "no_match", NO_MATCH_REFS[no_match.index(work_order)]
+        else:
+            kind, text = "variant", rng.choice(work_order.asset.ref_variants)
+        work_order.written["asset_ref"] = text
+        planted["free_text_asset_ref"].append({
+            "work_order_id": work_order.work_order_id, "asset_ref": text,
+            "true_asset_id": work_order.asset.asset_id, "kind": kind,
+        })
+
+    for work_order in rng.sample(eligible_corrective,
+                                 round(MISSING_FAILURE_MODE_SHARE * len(corrective))):
+        work_order.written["failure_mode"] = ""
+        planted["missing_failure_mode"].append({
+            "work_order_id": work_order.work_order_id,
+            "true_failure_mode": work_order.failure_mode,
+            "symptom_text": work_order.symptom_text,
+        })
+
+    for work_order in rng.sample(eligible_corrective,
+                                 round(MISSING_LABOR_OR_TECHNICIAN_SHARE * len(corrective))):
+        missing = rng.choice(["labor_hours", "technician"])
+        work_order.written[missing] = ""
+        planted["missing_labor_or_technician"].append(
+            {"work_order_id": work_order.work_order_id, "missing": missing})
+
+    for issue in rng.sample(issues, round(UNLINKED_PARTS_ISSUE_SHARE * len(issues))):
+        issue.linked = False
+        planted["unlinked_parts_issue"].append(
+            {"issue_id": issue.issue_id, "true_work_order_id": issue.work_order.work_order_id})
+
+    for asset_type, info in sorted(domain.items()):
+        if not info.get("sensor_normal_ranges"):
+            planted["missing_source"].append({
+                "source": "sensor_readings", "asset_type": asset_type,
+                "asset_ids": [a.asset_id for a in assets if a.asset_type == asset_type],
+            })
+
+    for mode, profile in FAILURE_PROFILES.items():
+        if profile.base_count is None:
+            planted["rare_failure_modes"].append({
+                "asset_type": profile.asset_type, "failure_mode": mode,
+                "events": sum(1 for w in corrective if w.failure_mode == mode),
+            })
+
+    # Write. Duplicated work orders appear twice, as if submitted twice.
+    work_order_rows = []
+    for work_order in work_orders:
+        work_order_rows.append(work_order.written)
+        if work_order in duplicated:
+            work_order_rows.append(dict(work_order.written))
+
+    _write_csv(out / "assets.csv",
+               ["asset_id", "asset_name", "asset_type", "location", "installed_on"],
+               [[a.asset_id, a.asset_name, a.asset_type, a.location, a.installed_on.isoformat()]
+                for a in assets])
+    wo_columns = ["work_order_id", "asset_ref", "work_type", "reported_at", "completed_at",
+                  "symptom_text", "failure_mode", "technician", "labor_hours"]
+    _write_csv(out / "work_orders.csv", wo_columns,
+               [[row[c] for c in wo_columns] for row in work_order_rows])
+    _write_csv(out / "parts_issues.csv",
+               ["issue_id", "work_order_id", "part_number", "part_description", "quantity", "issued_at"],
+               [[p.issue_id, p.work_order.work_order_id if p.linked else "", p.part_number,
+                 p.part_description, str(p.quantity), _iso(p.issued_at)] for p in issues])
+    _write_csv(out / "sensor_readings.csv", ["asset_id", "measured_at", "metric", "value"], sensor_rows)
+
+    planted["counts"] = {
+        "assets": len(assets),
+        "work_order_rows": len(work_order_rows),
+        "work_orders": len(work_orders),
+        "corrective_work_orders": len(corrective),
+        "preventive_work_orders": len(work_orders) - len(corrective),
+        "parts_issues": len(issues),
+        "sensor_readings": len(sensor_rows),
+        "free_text_asset_ref": len(planted["free_text_asset_ref"]),
+        "missing_failure_mode": len(planted["missing_failure_mode"]),
+        "missing_labor_or_technician": len(planted["missing_labor_or_technician"]),
+        "unlinked_parts_issue": len(planted["unlinked_parts_issue"]),
+        "anomalies": len(planted["anomalies"]),
+    }
+    (out / "_planted.json").write_text(json.dumps(planted, indent=2) + "\n", encoding="utf-8")
+    return planted
+
+
+def _write_csv(path: Path, header: list[str], rows: list[list[str]]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(header)
+        writer.writerows(rows)
