@@ -147,12 +147,31 @@ covers every work order with that text.
 | `collect_source` | collecting | start collecting a missing source for an asset type (e.g. snowcat sensors) | scenarios blocked |
 | `collect_examples` | collecting | more examples of a rare failure mode | current count vs `min_usable_events` |
 
-A suggestion is only made when exactly one candidate matches. Ambiguous cases are listed as ambiguous,
-not guessed.
+**Candidates.** A candidate is one possible value for the thing that is missing or unlinked that passes
+the fix's matching rule: an asset for a free-text `asset_ref`, a work order for an unlinked parts issue,
+a failure mode for a work order with none. Each candidate is checked against a fixed list of evidence
+checks, and the report shows which pass ("for") and which fail ("against"), e.g.:
+
+| Evidence check | Applies to |
+| --- | --- |
+| Normalized text match (name or number) | `map_asset_ref` |
+| A part for this asset was issued within 24 h | `map_asset_ref`, `link_parts_issue` |
+| Sensor readings for this asset look abnormal near `reported_at` | `map_asset_ref` |
+| Symptom keywords fit this asset type's failure modes | `map_asset_ref`, `infer_failure_mode` |
+| Part number belongs to this asset type | `link_parts_issue` |
+
+- **One candidate:** a normal suggestion.
+- **Several candidates:** an **ambiguous** fix. All candidates are shown with their evidence for and
+  against, in a fixed order (asset ID or work order ID), never ranked as a recommendation. The user picks.
+  Ambiguous fixes are not counted in "usable if suggested fixes are accepted", because we can't know
+  which candidate the user will pick. Their gain is shown as a range across candidates.
+- **No candidates:** listed as unmatched, with the raw value, so someone can look it up.
 
 **Ranking (cleaning fixes):** greedy, by marginal gain. Repeatedly pick the fix that moves the most
 scenarios to Ready (ties: most events made usable), apply it to a copy of the data, recompute, repeat.
-The result is an ordered plan, and it accounts for fixes that only pay off together.
+The result is an ordered plan, and it accounts for fixes that only pay off together. The greedy plan
+uses single-candidate fixes only; ambiguous fixes follow it in a "needs your choice" list, ranked by the
+top of their gain range.
 **Collecting items** are a separate list, ranked by number of scenarios they block.
 
 ## 9. Assessment output (what the report and tests consume)
@@ -167,7 +186,10 @@ Assessment
   unplaced_events: [work_order_id, reason]
   not_yet_observable: count per scenario
   cleaning_plan: [Fix(fix_id, kind, title, why_it_matters, affected_work_orders,
-                  evidence: [str], scenarios_moved_to_ready, events_made_usable)]
+                  candidates: [Candidate(value, evidence_for: [str], evidence_against: [str])],
+                  ambiguous: bool, scenarios_moved_to_ready, events_made_usable,
+                  gain_range: (min, max) | None)]     # gain_range only for ambiguous fixes
+  unmatched: [(kind, raw_value, affected_work_orders)]
   collecting: [CollectItem(kind, title, why_it_matters, scenarios_blocked)]
   anomalies: [Anomaly]
 ```
