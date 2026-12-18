@@ -1,0 +1,206 @@
+# Model: the shared contract
+
+The single source of truth for every part of the code. If the code and this document disagree, this
+document wins until it is changed here first. Sessions that find a problem with it report it instead of
+working around it.
+
+## 1. Words
+
+| Word | Meaning |
+| --- | --- |
+| **Source** | One system an organization keeps data in: asset registry, work orders, parts issues, sensor readings. |
+| **Connector** | Code that reads one source and returns canonical records (section 4). One connector per source. |
+| **Event** | One corrective work order (a failure and its repair) together with everything linked to it. The unit we count. |
+| **Agent task** | Something the MRO agent must do: `diagnose`, `plan_repair`, `check_fix_held`. Defined as data (section 6). |
+| **Scenario** | agent task x asset type x failure mode, e.g. `diagnose x chairlift x brake_fault`. |
+| **Usable event** | An event that meets every requirement of a task, so it can serve as a ground-truth example for that task in its scenario. |
+| **Status** | Per scenario: **Ready**, **Fixable** or **Needs new data** (section 7). A measured result of fixed rules. |
+| **Fix** | A suggested change that would make events usable (section 8). Always a suggestion; the user decides. |
+
+## 2. The domain: Powder Ridge ski resort (synthetic)
+
+40 assets, about 300 work orders over three seasons (2023-11-01 to 2026-10-31).
+
+| Asset type | IDs | Failure modes |
+| --- | --- | --- |
+| `chairlift` | `CL-01` .. `CL-06` | `brake_fault`, `gearbox_wear`, `bullwheel_bearing`, `drive_motor_fault`, `haul_rope_wear` |
+| `snowcat` | `SC-01` .. `SC-08` | `hydraulic_leak`, `engine_overheat`, `track_damage` |
+| `snow_gun` | `SG-01` .. `SG-26` | `nozzle_clog`, `valve_freeze`, `hose_burst` |
+
+11 asset-type x failure-mode cells, so 33 scenarios. The domain lives only in the generator and in
+`failure_modes.toml`; nothing else in the code knows it is a ski resort.
+
+## 3. Raw sources (what the generator writes, what connectors read)
+
+One folder per organization, e.g. `data/powder_ridge/`. CSV, UTF-8, header row, ISO 8601 timestamps.
+An empty cell means missing.
+
+**`assets.csv`**: `asset_id, asset_name, asset_type, location, installed_on`
+
+**`work_orders.csv`**: `work_order_id, asset_ref, work_type, reported_at, completed_at, symptom_text,
+failure_mode, technician, labor_hours`
+- `asset_ref` is whatever the person typed: usually an asset ID, sometimes free text ("Lift 3", "chair 3").
+- `work_type` is `corrective` or `preventive`. Only corrective work orders become events.
+
+**`parts_issues.csv`**: `issue_id, work_order_id, part_number, part_description, quantity, issued_at`
+- `work_order_id` may be empty: the part left the store but nobody recorded why.
+
+**`sensor_readings.csv`**: `asset_id, measured_at, metric, value`
+
+## 4. Canonical records (Python, `mro_completeness/model.py`)
+
+Frozen dataclasses. `None` means missing. Connectors never guess: a value that does not parse is
+`None`, and the problem is recorded as an anomaly (below).
+
+```python
+Asset(asset_id: str, asset_name: str | None, asset_type: str | None, location: str | None,
+      installed_on: date | None)
+
+WorkOrder(work_order_id: str, asset_ref: str | None, work_type: str | None,
+          reported_at: datetime | None, completed_at: datetime | None, symptom_text: str | None,
+          failure_mode: str | None, technician: str | None, labor_hours: float | None)
+
+PartsIssue(issue_id: str, work_order_id: str | None, part_number: str | None,
+           part_description: str | None, quantity: int | None, issued_at: datetime | None)
+
+SensorReading(asset_id: str, measured_at: datetime, metric: str, value: float)
+
+Anomaly(source: str, record_id: str | None, kind: str, detail: str)
+```
+
+**Connector interface** (`mro_completeness/connectors/base.py`):
+
+```python
+class Connector(Protocol):
+    source_name: str                      # "work_orders"
+    def load(self, folder: Path) -> LoadResult: ...
+
+LoadResult(records: list[...], anomalies: list[Anomaly])
+```
+
+`Dataset` bundles the four record lists, all anomalies, and `data_observed_until: datetime`, the latest
+timestamp seen in any source. Adding a new system means writing one connector that returns these records.
+
+**Anomalies are evidence.** Rows that cannot be trusted (unparseable dates, `completed_at` before
+`reported_at`, duplicate IDs) are kept where possible, counted, and shown in the report. Nothing is
+silently dropped.
+
+## 5. Building events (`mro_completeness/linking.py`)
+
+For each corrective work order:
+
+| Event field | How it is linked | If it can't be |
+| --- | --- | --- |
+| `asset` | `asset_ref` exactly equals an `asset_id` | `None`; the raw `asset_ref` is kept for fix suggestions |
+| `parts` | parts issues whose `work_order_id` equals this work order's ID | empty list |
+| `sensor_window` | readings for the asset in the `sensor_window_hours` before `reported_at` | empty list |
+| `later_failures` | corrective work orders on the same asset, same failure mode, within `follow_up_days` after `completed_at` | empty list |
+
+Linking is exact. Fuzzy matching only ever produces **fix suggestions**, never links.
+
+**Placing an event in a scenario** needs `asset.asset_type` and `failure_mode`. An event missing either
+is **unplaced**: it counts toward no scenario, is listed in the report, and fixes that would place it
+are scored like any other.
+
+## 6. Agent tasks (data: `mro_completeness/tasks.toml`)
+
+Each task is a list of requirement IDs. Each requirement is a small named check in
+`mro_completeness/requirements.py` with a plain-language "why the agent needs this" sentence. Adding a
+task means editing the TOML; adding a new kind of check means one function.
+
+| Task | Requirements | Why |
+| --- | --- | --- |
+| `diagnose` | `asset_linked`, `failure_mode_recorded`, `symptom_recorded`, `sensor_window_present` | To learn and be tested on going from symptom and readings to a cause, the agent needs all three for the same failure on a known asset. |
+| `plan_repair` | `asset_linked`, `failure_mode_recorded`, `parts_linked`, `labor_recorded`, `technician_recorded` | To recommend parts and effort, the agent needs to see what a real repair of that failure used. |
+| `check_fix_held` | `asset_linked`, `failure_mode_recorded`, `completion_recorded`, `follow_up_observable` | To judge whether a repair worked, the agent needs the asset's history after the repair. |
+
+Settings in the same file: `sensor_window_hours = 72`, `follow_up_days = 90`, `min_usable_events = 5`
+(a placeholder; see README Limitations).
+
+`follow_up_observable` fails when `completed_at + follow_up_days` is after `data_observed_until`. Those
+events are **not yet observable**: excluded from that task's counts and shown separately, because no
+cleaning or collecting can fix them, only time.
+
+## 7. Scenario status (`mro_completeness/scoring.py`)
+
+For each scenario: `usable` = number of usable events.
+
+| Status | Rule |
+| --- | --- |
+| **Ready** | `usable >= min_usable_events` |
+| **Fixable** | not Ready, but would be Ready if every *cleaning* fix (section 8) were accepted |
+| **Needs new data** | neither; includes scenarios with no events at all |
+
+The report shows "usable now" and "usable if suggested fixes are accepted" side by side.
+
+## 8. Fixes (`mro_completeness/fixes.py`)
+
+Fixes are grouped so one fix is one decision for the user, e.g. "map asset name 'Lift 3' to `CL-03`"
+covers every work order with that text.
+
+| Kind | Category | What we suggest | Evidence shown |
+| --- | --- | --- | --- |
+| `map_asset_ref` | cleaning | an `asset_id` for a free-text `asset_ref` | the normalized text match, plus parts issued for that asset on the same day if any |
+| `link_parts_issue` | cleaning | a `work_order_id` for an unlinked parts issue | same asset family part, issued within 24 h of the work order |
+| `infer_failure_mode` | cleaning | a `failure_mode` from `symptom_text` | the keyword rule that matched (from `failure_modes.toml`) |
+| `fill_from_records` | cleaning | no value; someone must look up labor hours or technician (e.g. timesheets) | which events are missing it |
+| `collect_source` | collecting | start collecting a missing source for an asset type (e.g. snowcat sensors) | scenarios blocked |
+| `collect_examples` | collecting | more examples of a rare failure mode | current count vs `min_usable_events` |
+
+A suggestion is only made when exactly one candidate matches. Ambiguous cases are listed as ambiguous,
+not guessed.
+
+**Ranking (cleaning fixes):** greedy, by marginal gain. Repeatedly pick the fix that moves the most
+scenarios to Ready (ties: most events made usable), apply it to a copy of the data, recompute, repeat.
+The result is an ordered plan, and it accounts for fixes that only pay off together.
+**Collecting items** are a separate list, ranked by number of scenarios they block.
+
+## 9. Assessment output (what the report and tests consume)
+
+`assess(dataset, tasks) -> Assessment`, a plain dataclass tree that can also be written as JSON:
+
+```
+Assessment
+  data_observed_until, settings (window, follow-up, min_usable_events)
+  scenarios: [ScenarioResult(task, asset_type, failure_mode, status, usable_now,
+               usable_if_fixed, events_total, unmet: {requirement_id: count})]
+  unplaced_events: [work_order_id, reason]
+  not_yet_observable: count per scenario
+  cleaning_plan: [Fix(fix_id, kind, title, why_it_matters, affected_work_orders,
+                  evidence: [str], scenarios_moved_to_ready, events_made_usable)]
+  collecting: [CollectItem(kind, title, why_it_matters, scenarios_blocked)]
+  anomalies: [Anomaly]
+```
+
+## 10. Package layout
+
+```
+mro_completeness/        the tool (no knowledge of ski resorts outside failure_modes.toml)
+  model.py  connectors/  linking.py  requirements.py  tasks.toml  failure_modes.toml
+  scoring.py  fixes.py  report/  cli.py  __main__.py
+generator/               the synthetic Powder Ridge data, separate from the tool
+tests/
+data/powder_ridge/       generated, committed so the demo needs no generation step
+```
+
+Commands (to be confirmed by the sessions):
+- `python -m generator --out data/powder_ridge`
+- `python -m mro_completeness data/powder_ridge --out out/report.html`
+
+## 11. Planted gaps (generator) and how tests use them
+
+The generator also writes `data/powder_ridge/_planted.json`, a record of every gap it planted. The tool
+never reads it; only tests do, to check each planted gap is found and counted correctly.
+
+| Planted gap | Roughly |
+| --- | --- |
+| Free-text `asset_ref` | 15% of work orders, a few recurring variants per asset |
+| Missing `failure_mode`, symptom text has a matching keyword | 10% |
+| Parts issue with empty `work_order_id` | 12% |
+| Missing `labor_hours` or `technician` | 8% |
+| No sensor data for snowcats at all | missing source |
+| Rare failure modes (e.g. `haul_rope_wear`, `track_damage`) | 1 to 3 events each |
+| Anomalies: `completed_at` before `reported_at`, a duplicate ID | a handful |
+
+The generator takes an optional `--seed`. Without one it is random, and the tests must pass for any
+seed, so nothing depends on a lucky draw.
