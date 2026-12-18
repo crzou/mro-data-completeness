@@ -1,0 +1,50 @@
+# Domain knowledge for one organization: its asset types and the failure modes of each.
+# Together with generator/, this is the only place that knows the data comes from a ski resort.
+# Another organization would supply its own version of this file.
+#
+# Per asset type:
+#   part_number_prefix   parts whose part_number starts with this belong to this asset type
+#                        (evidence for link_parts_issue: "part number belongs to this asset type")
+#   sensor_normal_ranges metric = [low, high]; readings outside look abnormal
+#                        (evidence for map_asset_ref). An asset type with none has no sensors.
+#   failure_modes        failure_mode = [symptom keywords]; a keyword in symptom_text suggests that
+#                        failure mode (infer_failure_mode). Keywords are lowercase; match them
+#                        case-insensitively as whole words or phrases, not as substrings.
+
+[asset_types.chairlift]
+part_number_prefix = "LFT-"
+
+[asset_types.chairlift.sensor_normal_ranges]
+gearbox_temp_c = [20.0, 75.0]
+motor_current_a = [150.0, 420.0]
+vibration_mm_s = [0.5, 4.5]
+
+[asset_types.chairlift.failure_modes]
+brake_fault = ["brake", "rollback", "stopping distance"]
+gearbox_wear = ["gearbox", "gear noise", "metal particles"]
+bullwheel_bearing = ["bullwheel", "bearing"]
+drive_motor_fault = ["motor", "overcurrent", "drive trip", "vfd"]
+haul_rope_wear = ["haul rope", "broken wire", "splice"]
+
+[asset_types.snowcat]
+part_number_prefix = "CAT-"
+
+[asset_types.snowcat.sensor_normal_ranges]
+# Powder Ridge has no telemetry on its snowcats.
+
+[asset_types.snowcat.failure_modes]
+hydraulic_leak = ["hydraulic", "leak", "leaking"]
+engine_overheat = ["overheat", "overheating", "coolant", "radiator"]
+track_damage = ["track", "grouser", "cleat"]
+
+[asset_types.snow_gun]
+part_number_prefix = "SNG-"
+
+[asset_types.snow_gun.sensor_normal_ranges]
+water_pressure_bar = [18.0, 40.0]
+air_flow_m3_min = [8.0, 16.0]
+
+[asset_types.snow_gun.failure_modes]
+nozzle_clog = ["nozzle", "nozzles", "clogged", "plugged", "spray pattern"]
+valve_freeze = ["valve", "frozen", "froze", "iced up"]
+hose_burst = ["hose", "burst", "split"]
