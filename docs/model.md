@@ -95,7 +95,7 @@ silently dropped.
 | Labor hours of 0 or less, or over 200 | `None` |
 | A blank `work_type` | Kept, but the work order can't be counted as an event |
 | A parts issue for a work order that doesn't exist | Kept as written; it links to nothing |
-| A likely double entry: two IDs, same asset text, work type and symptom, reported within 2 hours | Both kept; counted as one event, from the first |
+| A likely double entry: two IDs, same asset text, work type and symptom, reported within 2 hours and before the first was finished | Both kept; counted as one event, from the first |
 | Sensor error codes (-999 and similar), or 14 or more identical readings in a row | Those readings are not used |
 | A file that isn't UTF-8, or timestamps with a time zone | Read as Windows text; converted to UTC |
 

@@ -251,6 +251,22 @@ def test_a_likely_double_entry_has_the_same_asset_and_symptom_within_two_hours(t
     assert kinds(result) == ([(ANOMALY_LIKELY_DOUBLE_ENTRY, "WO-2")] if flagged else [])
 
 
+@pytest.mark.parametrize("second_report", ["T08:30", "T09:00"])
+def test_the_same_symptom_after_the_first_job_was_finished_is_a_new_failure_not_a_double_entry(
+    tmp_path, second_report
+):
+    first = GOOD_WO.replace("T12:00", "T08:30")
+    result = load_work_orders(tmp_path, first, GOOD_WO.replace("WO-1", "WO-2").replace("T08:00", second_report))
+    assert kinds(result) == []
+
+
+def test_a_repeated_id_around_a_double_entry_never_flags_the_first_job(tmp_path):
+    second = GOOD_WO.replace("WO-1", "WO-2").replace("T08:00", "T08:30")
+    result = load_work_orders(tmp_path, GOOD_WO, second, GOOD_WO.replace("T08:00", "T09:00"))
+    assert [k for k in kinds(result) if k[0] == ANOMALY_LIKELY_DOUBLE_ENTRY] == [
+        (ANOMALY_LIKELY_DOUBLE_ENTRY, "WO-2")]
+
+
 def test_a_part_booked_to_a_work_order_that_does_not_exist_is_kept_and_recorded(tmp_path):
     load_work_orders(tmp_path, GOOD_WO)
     write(tmp_path, "parts_issues.csv",
