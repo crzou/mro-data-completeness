@@ -10,6 +10,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 FAILURE_MODES_FILE = Path(__file__).resolve().parent / "failure_modes.toml"
 
@@ -67,8 +68,20 @@ def keyword_in_text(keyword: str, text: str) -> bool:
 
 
 def load_domain(path: Path | None = None) -> Domain:
-    with (path or FAILURE_MODES_FILE).open("rb") as handle:
-        raw = tomllib.load(handle)["asset_types"]
+    """Read a failure modes file (the packaged one by default).
+
+    Raises FileNotFoundError if it doesn't exist, and ValueError listing every problem if it is malformed.
+    """
+    path = path or FAILURE_MODES_FILE
+    if not path.is_file():
+        raise FileNotFoundError(f"No failure modes file at {path}")
+    try:
+        raw = tomllib.loads(path.read_text(encoding="utf-8-sig"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise ValueError(f"{path} is not valid TOML: {error}") from error
+    problems = _problems(raw)
+    if problems:
+        raise ValueError(f"{path} is not a valid failure modes file:\n" + "\n".join(f"- {p}" for p in problems))
     return Domain({
         asset_type: AssetTypeProfile(
             asset_type=asset_type,
@@ -76,7 +89,55 @@ def load_domain(path: Path | None = None) -> Domain:
             sensor_normal_ranges={m: (float(lo), float(hi))
                                   for m, (lo, hi) in info.get("sensor_normal_ranges", {}).items()},
             failure_modes={m: tuple(k.lower() for k in keywords)
-                           for m, keywords in info.get("failure_modes", {}).items()},
+                           for m, keywords in info["failure_modes"].items()},
         )
-        for asset_type, info in raw.items()
+        for asset_type, info in raw["asset_types"].items()
     })
+
+
+ASSET_TYPE_KEYS = ("part_number_prefix", "sensor_normal_ranges", "failure_modes")
+
+
+def _problems(raw: dict[str, Any]) -> list[str]:
+    """Everything wrong with a parsed failure modes file, in plain words. Empty when it is valid."""
+    asset_types = raw.get("asset_types")
+    if not isinstance(asset_types, dict) or not asset_types:
+        return ["it has no [asset_types.<name>] tables"]
+    problems = [f"unknown top-level key '{key}'; only asset_types is read" for key in raw if key != "asset_types"]
+    for asset_type, info in asset_types.items():
+        where = f"asset type '{asset_type}'"
+        if not isinstance(info, dict):
+            problems.append(f"{where} must be a table, [asset_types.{asset_type}]")
+            continue
+        problems += [f"{where} has an unknown key '{key}'; known: {', '.join(ASSET_TYPE_KEYS)}"
+                     for key in info if key not in ASSET_TYPE_KEYS]
+
+        prefix = info.get("part_number_prefix")
+        if prefix is not None and not _is_text(prefix):
+            problems.append(f"{where}: part_number_prefix must be non-empty text, not {prefix!r}")
+
+        ranges = info.get("sensor_normal_ranges", {})
+        if not isinstance(ranges, dict):
+            problems.append(f"{where}: sensor_normal_ranges must be a table of metric = [low, high]")
+        else:
+            problems += [f"{where}: normal range of '{metric}' must be [low, high], two numbers in order, "
+                         f"not {limits!r}" for metric, limits in ranges.items() if not _is_range(limits)]
+
+        modes = info.get("failure_modes")
+        if not isinstance(modes, dict) or not modes:
+            problems.append(f"{where} has no failure modes; add [asset_types.{asset_type}.failure_modes]")
+        else:
+            problems += [f"{where}: keywords of '{mode}' must be a list of non-empty text, not {keywords!r}"
+                         for mode, keywords in modes.items()
+                         if not isinstance(keywords, list) or not all(_is_text(k) for k in keywords)]
+    return problems
+
+
+def _is_text(value: Any) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _is_range(value: Any) -> bool:
+    return (isinstance(value, list) and len(value) == 2
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in value)
+            and value[0] <= value[1])

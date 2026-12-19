@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 from mro_completeness.domain import Domain
 from mro_completeness.model import (
+    ANOMALY_LIKELY_DOUBLE_ENTRY,
     WORK_TYPE_CORRECTIVE,
     Asset,
     Dataset,
@@ -82,6 +83,13 @@ def first_row_per_id(work_orders: list[WorkOrder]) -> list[WorkOrder]:
     return list(seen.values())
 
 
+def likely_double_entry_ids(dataset: Dataset) -> set[str]:
+    """Work orders the connector flagged as a second entry of a job that already has one. Both records
+    stay in the dataset and the anomaly stays in the report; only the first is linked and counted."""
+    return {a.record_id for a in dataset.anomalies
+            if a.kind == ANOMALY_LIKELY_DOUBLE_ENTRY and a.source == "work_orders" and a.record_id is not None}
+
+
 def times_conflict(work_order: WorkOrder) -> bool:
     """Completed before reported. One of the two times is probably wrong, and we can't tell which."""
     return (work_order.reported_at is not None and work_order.completed_at is not None
@@ -101,7 +109,9 @@ class LinkingIndex:
         self.dataset = dataset
         self.sensor_window = timedelta(hours=sensor_window_hours)
         self.follow_up = timedelta(days=follow_up_days)
-        self.work_orders = first_row_per_id(dataset.work_orders)
+        second_entries = likely_double_entry_ids(dataset)
+        self.work_orders = [w for w in first_row_per_id(dataset.work_orders)
+                            if w.work_order_id not in second_entries]
         self.work_orders_by_id = {w.work_order_id: w for w in self.work_orders}
         self.corrective_work_orders = [w for w in self.work_orders
                                        if w.work_type == WORK_TYPE_CORRECTIVE]
@@ -180,7 +190,7 @@ class LinkingIndex:
 
 def build_events(dataset: Dataset, sensor_window_hours: int, follow_up_days: int,
                  adjustments: Adjustments = NO_ADJUSTMENTS) -> list[Event]:
-    """One event per corrective work order ID, in the order the work orders were read."""
+    """One event per corrective work order ID, leaving out likely double entries, in the order read."""
     return LinkingIndex(dataset, sensor_window_hours, follow_up_days).build_events(adjustments)
 
 
@@ -196,7 +206,7 @@ def placement(event: Event, domain: Domain) -> tuple[tuple[str, str] | None, str
     elif event.asset.asset_type is None:
         reasons.append(f"asset {event.asset.asset_id} has no asset type in the registry")
     elif event.asset.asset_type not in domain.asset_types:
-        reasons.append(f"asset type '{event.asset.asset_type}' is not in failure_modes.toml")
+        reasons.append(f"asset type '{event.asset.asset_type}' is not in the failure modes file")
     if event.failure_mode is None:
         reasons.append("no failure mode recorded")
     elif not reasons and not domain.has_cell(event.asset_type, event.failure_mode):  # type: ignore[arg-type]
