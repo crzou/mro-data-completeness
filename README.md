@@ -129,4 +129,20 @@ The code runs in one direction: `connectors/` read each source, `linking.py` bui
 
 ## How I worked with Claude
 
-_To be written._ Individual decisions, with reasons, are in [AI_NOTES.md](AI_NOTES.md).
+I used Claude to move quickly, and kept the judgment calls for myself.
+
+- **Understand first, then build.** This industry is new to me, so I spent the early time on the problem: what
+  "complete" means, who the user is and what to leave out. I didn't approve code until I could explain the idea
+  back.
+- **One chat to plan, separate chats to build.** A planning chat held the decisions and the order of work. Data,
+  scoring and the report each had their own chat and Git branch, built against a shared design document, and each
+  chat was responsible for its own part.
+- **Claude proposes, I decide.** I asked for one recommendation with its tradeoff, and for reasons I could
+  challenge.
+- **Check the work.** I had Claude test each change on its own and again once combined, and I reviewed the report
+  myself. We also tried realistic problems we hadn't planned for, and some got past the tool.
+- **Keep a record.** [AI_NOTES.md](AI_NOTES.md) logs what was suggested, what I decided and why, including
+  Claude's mistakes.
+
+Claude wrote the code and tests and proposed much of the design, including the three agent tasks. I questioned it,
+changed what I disagreed with, and made the final calls.
