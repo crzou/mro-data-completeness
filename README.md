@@ -44,7 +44,7 @@ python -m pytest
 On Windows, create the environment with `py -3.12 -m venv .venv` and activate it with
 `.\.venv\Scripts\Activate.ps1`.
 
-The demo data is already in the repo. `python3.12 -m generator --out data/another` makes a new random set.
+The demo data is already in the repo. `python3.12 -m generator --out out/another` makes a new random set.
 
 ## What "complete" means here
 
