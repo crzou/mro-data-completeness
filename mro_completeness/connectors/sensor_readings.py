@@ -8,6 +8,7 @@ anomaly per asset and metric (error codes) or per run (stuck sensor) saying how 
 
 from __future__ import annotations
 
+from datetime import datetime
 from itertools import groupby
 from pathlib import Path
 
@@ -62,12 +63,13 @@ class SensorReadingsConnector:
     source_name = "sensor_readings"
     file_name = "sensor_readings.csv"
 
-    def load(self, folder: Path) -> LoadResult:
+    def load(self, folder: Path, read_at: datetime | None = None) -> LoadResult:
+        read_at = read_at or datetime.now()
         rows, anomalies = read_csv(folder / self.file_name, self.source_name, COLUMNS)
         records: list[SensorReading] = []
         zoned_times = 0
         for row in rows:
-            parser = RowParser(self.source_name, row, record_id=None)
+            parser = RowParser(self.source_name, row, record_id=None, read_at=read_at)
             asset_id = parser.as_text("asset_id")
             measured_at = parser.as_datetime("measured_at")
             metric = parser.as_text("metric")

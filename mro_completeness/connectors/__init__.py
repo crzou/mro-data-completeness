@@ -23,16 +23,20 @@ __all__ = [
 ]
 
 
-def load_dataset(folder: Path | str) -> Dataset:
-    """Run every connector on one organization's folder and bundle the results."""
+def load_dataset(folder: Path | str, read_at: datetime | None = None) -> Dataset:
+    """Run every connector on one organization's folder and bundle the results.
+
+    `read_at` is when the data was read (default: now); anything dated later is a typing error.
+    """
+    read_at = read_at or datetime.now()
     folder = Path(folder)
     if not folder.is_dir():
         raise FileNotFoundError(f"No data folder at {folder}")
 
-    assets = AssetsConnector().load(folder)
-    work_orders = WorkOrdersConnector().load(folder)
-    parts_issues = PartsIssuesConnector().load(folder)
-    sensor_readings = SensorReadingsConnector().load(folder)
+    assets = AssetsConnector().load(folder, read_at)
+    work_orders = WorkOrdersConnector().load(folder, read_at)
+    parts_issues = PartsIssuesConnector().load(folder, read_at)
+    sensor_readings = SensorReadingsConnector().load(folder, read_at)
     results: list[LoadResult] = [assets, work_orders, parts_issues, sensor_readings]
 
     # The one check that needs two sources: a part booked to a work order that doesn't exist.

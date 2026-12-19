@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import timedelta
+from dataclasses import replace
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from mro_completeness.connectors.csv_reading import (
@@ -14,8 +15,9 @@ from mro_completeness.connectors.csv_reading import (
 )
 from mro_completeness.model import (
     ANOMALY_COMPLETED_BEFORE_REPORTED,
-    ANOMALY_LIKELY_DOUBLE_ENTRY,
+    ANOMALY_DOUBLE_ENTRY,
     ANOMALY_MISSING_WORK_TYPE,
+    ANOMALY_POSSIBLE_DOUBLE_ENTRY,
     ANOMALY_ROW_SKIPPED,
     WORK_TYPES,
     Anomaly,
@@ -33,43 +35,58 @@ MAX_LABOR_HOURS = 200.0
 DOUBLE_ENTRY_WINDOW = timedelta(hours=2)
 
 
-def likely_double_entries(work_orders: list[WorkOrder]) -> Iterator[Anomaly]:
-    """Different IDs with the same asset text, work type and symptom text, reported close together.
+def double_entry_anomalies(work_orders: list[WorkOrder]) -> Iterator[Anomaly]:
+    """Pairs of different IDs that are, or may be, one job entered twice.
 
-    If the earlier job was already finished, the same symptom is a new failure: exactly what the agent
-    needs to see to judge whether a fix held.
+    double_entry: every field but the ID matches an earlier row, so it is counted once.
+    possible_double_entry: same asset text, work type and symptom, reported within DOUBLE_ENTRY_WINDOW
+    while the earlier job was still open. It may be a second failure, so both count and a person checks.
     """
     first_rows: dict[str, WorkOrder] = {}
     for work_order in work_orders:  # a repeated ID is reported as duplicate_id
         first_rows.setdefault(work_order.work_order_id, work_order)
-    latest: dict[tuple[str, str | None, str], WorkOrder] = {}
-    timed = [w for w in first_rows.values() if w.reported_at and w.asset_ref and w.symptom_text]
-    for work_order in sorted(timed, key=lambda w: (w.reported_at, w.work_order_id)):
+    # Without these fields a match says little: two nearly empty rows look alike without being one job.
+    identifiable = [w for w in first_rows.values()
+                    if w.asset_ref and w.work_type and w.symptom_text and w.reported_at]
+
+    originals: dict[WorkOrder, WorkOrder] = {}
+    for work_order in identifiable:
+        original = originals.setdefault(replace(work_order, work_order_id=""), work_order)
+        if original is not work_order:
+            yield Anomaly(
+                WorkOrdersConnector.source_name, work_order.work_order_id, ANOMALY_DOUBLE_ENTRY,
+                f"every field but the ID matches {original.work_order_id}; counted as one job")
+
+    latest: dict[tuple[str, str, str], WorkOrder] = {}
+    for work_order in sorted(originals.values(), key=lambda w: (w.reported_at, w.work_order_id)):
         key = (work_order.asset_ref, work_order.work_type, work_order.symptom_text)
         earlier = latest.get(key)
         latest[key] = work_order
         if earlier is None or work_order.reported_at - earlier.reported_at > DOUBLE_ENTRY_WINDOW:
             continue
-        # A completion before its own report is a conflicting time, so it doesn't show the job was done.
+        # If the earlier job was finished, the same symptom is a new failure, which the agent needs to
+        # see. A completion before its own report is a conflicting time, so it doesn't show that.
         finished_first = (earlier.completed_at is not None
                           and earlier.reported_at <= earlier.completed_at <= work_order.reported_at)
         if not finished_first:
             yield Anomaly(
-                WorkOrdersConnector.source_name, work_order.work_order_id, ANOMALY_LIKELY_DOUBLE_ENTRY,
-                f"looks like the same job as {earlier.work_order_id}: same asset and symptom text, "
-                f"reported {earlier.reported_at.isoformat()} and {work_order.reported_at.isoformat()}")
+                WorkOrdersConnector.source_name, work_order.work_order_id, ANOMALY_POSSIBLE_DOUBLE_ENTRY,
+                f"may be the same job as {earlier.work_order_id}: same asset and symptom text, reported "
+                f"{earlier.reported_at.isoformat()} and {work_order.reported_at.isoformat()}; both "
+                "counted until someone checks")
 
 
 class WorkOrdersConnector:
     source_name = "work_orders"
     file_name = "work_orders.csv"
 
-    def load(self, folder: Path) -> LoadResult:
+    def load(self, folder: Path, read_at: datetime | None = None) -> LoadResult:
+        read_at = read_at or datetime.now()
         rows, anomalies = read_csv(folder / self.file_name, self.source_name, COLUMNS)
         records: list[WorkOrder] = []
         zoned_times = 0
         for row in rows:
-            parser = RowParser(self.source_name, row, record_id=None)
+            parser = RowParser(self.source_name, row, record_id=None, read_at=read_at)
             work_order_id = parser.as_text("work_order_id")
             if work_order_id is None:
                 anomalies.append(
@@ -111,6 +128,6 @@ class WorkOrdersConnector:
         anomalies.extend(
             duplicate_id_anomalies(self.source_name, records, lambda w: w.work_order_id)
         )
-        anomalies.extend(likely_double_entries(records))
+        anomalies.extend(double_entry_anomalies(records))
         anomalies.extend(time_zone_anomalies(self.source_name, zoned_times))
         return LoadResult(records=records, anomalies=anomalies)

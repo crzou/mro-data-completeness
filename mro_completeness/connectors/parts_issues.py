@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 from mro_completeness.connectors.csv_reading import (
@@ -19,12 +20,13 @@ class PartsIssuesConnector:
     source_name = "parts_issues"
     file_name = "parts_issues.csv"
 
-    def load(self, folder: Path) -> LoadResult:
+    def load(self, folder: Path, read_at: datetime | None = None) -> LoadResult:
+        read_at = read_at or datetime.now()
         rows, anomalies = read_csv(folder / self.file_name, self.source_name, COLUMNS)
         records: list[PartsIssue] = []
         zoned_times = 0
         for row in rows:
-            parser = RowParser(self.source_name, row, record_id=None)
+            parser = RowParser(self.source_name, row, record_id=None, read_at=read_at)
             issue_id = parser.as_text("issue_id")
             if issue_id is None:
                 anomalies.append(

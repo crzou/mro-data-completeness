@@ -362,7 +362,7 @@ def _build_work_orders(rng: random.Random, assets: list[GenAsset]) -> list[GenWo
 
 def _separate_lookalikes(work_orders: list[GenWorkOrder]) -> None:
     """Move jobs apart when chance puts the same symptom on the same asset within a few hours, so the
-    only likely double entry in the data is the planted one."""
+    only possible double entry in the data is the planted one."""
     placed: dict[tuple[str, str], list[datetime]] = {}
     for work_order in work_orders:
         taken = placed.setdefault((work_order.asset.asset_id, work_order.symptom_text), [])
@@ -616,8 +616,9 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
     def next_id(work_order: GenWorkOrder) -> str:
         return f"WO-{int(work_order.work_order_id[3:]) + 1}"
 
-    first_entry = rng.choice([w for w in untouched if next_id(w) not in all_ids])
-    picked = iter(rng.sample([w for w in untouched if w is not first_entry],
+    submitted_twice, reported_twice = rng.sample(
+        [w for w in untouched if next_id(w) not in all_ids], 2)
+    picked = iter(rng.sample([w for w in untouched if w not in (submitted_twice, reported_twice)],
                              1 + IMPLAUSIBLE_LABOR + MISSING_WORK_TYPE))
 
     def plant(kind: str, source: str, record_id: str, **details: str) -> None:
@@ -640,11 +641,18 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         work_order.written["work_type"] = ""
         plant("missing_work_type", "work_orders", work_order.work_order_id, true_value="corrective")
 
-    # Someone reports the same job again a little later and it gets its own number.
-    second_id = next_id(first_entry)
-    second_entry = {**first_entry.written, "work_order_id": second_id,
-                    "reported_at": _iso(first_entry.reported_at + timedelta(minutes=5 * rng.randint(1, 10)))}
-    plant("likely_double_entry", "work_orders", second_id, same_job_as=first_entry.work_order_id)
+    # One form is submitted twice, so the copy differs only in its number. Another job is reported again
+    # a little later, while it is still open, by someone else: from the records alone it could also be
+    # a second failure.
+    extra_rows: dict[str, dict[str, str]] = {}
+    for first_entry in (submitted_twice, reported_twice):
+        second_id = next_id(first_entry)
+        extra_rows[first_entry.work_order_id] = {**first_entry.written, "work_order_id": second_id}
+        plant("double_entry" if first_entry is submitted_twice else "possible_double_entry",
+              "work_orders", second_id, same_job_as=first_entry.work_order_id)
+    extra_rows[reported_twice.work_order_id].update(
+        reported_at=_iso(reported_twice.reported_at + timedelta(minutes=5 * rng.randint(1, 10))),
+        technician=rng.choice([t for t in TECHNICIANS if t != reported_twice.technician]))
 
     linked = [p for p in issues if p.linked]
     mistyped: dict[str, str] = {}
@@ -675,8 +683,8 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         work_order_rows.append(work_order.written)
         if work_order in duplicated:
             work_order_rows.append(dict(work_order.written))
-        if work_order is first_entry:
-            work_order_rows.append(second_entry)
+        if work_order.work_order_id in extra_rows:
+            work_order_rows.append(extra_rows[work_order.work_order_id])
 
     _write_csv(out / "assets.csv",
                ["asset_id", "asset_name", "asset_type", "location", "installed_on"],
@@ -697,9 +705,9 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         "assets": len(assets),
         "work_order_rows": len(work_order_rows),
         "work_orders": len(work_orders),
-        # As recorded: without the ones whose work_type was blanked, and counting the job that was
-        # entered twice once.
-        "corrective_work_orders": len(corrective) - MISSING_WORK_TYPE,
+        # As the tool should count them: without the ones whose work_type was blanked, the form that was
+        # submitted twice once, and the possible double entry as its own event.
+        "corrective_work_orders": len(corrective) - MISSING_WORK_TYPE + 1,
         "preventive_work_orders": len(work_orders) - len(corrective),
         "missing_work_type": MISSING_WORK_TYPE,
         "parts_issues": len(issues),

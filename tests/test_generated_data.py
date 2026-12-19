@@ -19,6 +19,7 @@ import pytest
 
 from generator.powder_ridge import FAILURE_PROFILES, generate
 from mro_completeness.connectors import load_dataset
+from mro_completeness.linking import build_events
 from mro_completeness.model import (
     ANOMALY_COMPLETED_BEFORE_REPORTED,
     ANOMALY_DUPLICATE_ID,
@@ -91,7 +92,8 @@ def test_the_only_anomalies_are_the_planted_ones(data):
 def test_every_kind_of_bad_record_in_the_doc_is_planted(data):
     assert {a["kind"] for a in data.planted["anomalies"]} == {
         "completed_before_reported", "duplicate_id", "unparseable_value", "future_date",
-        "implausible_value", "missing_work_type", "likely_double_entry", "unknown_work_order",
+        "implausible_value", "missing_work_type", "double_entry", "possible_double_entry",
+        "unknown_work_order",
         "sensor_error_value", "stuck_sensor"}, data
 
 
@@ -99,6 +101,14 @@ def test_future_dates_and_implausible_labor_hours_become_none(data):
     for anomaly in data.planted["anomalies"]:
         if anomaly["kind"] in ("future_date", "implausible_value"):
             assert getattr(data.work_order(anomaly["record_id"]), anomaly["field"]) is None, (data, anomaly)
+
+
+def test_a_form_submitted_twice_is_one_event_and_a_possible_double_entry_is_two(data):
+    event_ids = {e.work_order_id for e in build_events(data.dataset, SENSOR_WINDOW_HOURS, FOLLOW_UP_DAYS)}
+    for kind, counted in (("double_entry", False), ("possible_double_entry", True)):
+        [planted] = [a for a in data.planted["anomalies"] if a["kind"] == kind]
+        assert planted["same_job_as"] in event_ids, (data, planted)
+        assert (planted["record_id"] in event_ids) == counted, (data, planted)
 
 
 def test_a_couple_of_technicians_cause_most_of_the_missing_paperwork(data):
@@ -246,7 +256,8 @@ def test_rare_failure_modes_have_one_to_three_events(data):
     planted = {g["failure_mode"]: g["events"] for g in data.planted["rare_failure_modes"]}
     assert set(planted) == {"haul_rope_wear", "track_damage"}, data
     # Count distinct jobs: a planted duplicate row or double entry is the same event twice.
-    double_entries = {a["record_id"] for a in data.planted["anomalies"] if a["kind"] == "likely_double_entry"}
+    double_entries = {a["record_id"] for a in data.planted["anomalies"] 
+                      if a["kind"] in ("double_entry", "possible_double_entry")}
     recorded = Counter(w.failure_mode for w in {
         w.work_order_id: w for w in data.dataset.work_orders
         if w.work_order_id not in double_entries}.values())

@@ -87,8 +87,13 @@ ANOMALY_MISSING_WORK_TYPE = "missing_work_type"
 """No work_type, so we can't tell whether the work order is a failure. Kept, but not an event."""
 ANOMALY_UNKNOWN_WORK_ORDER = "unknown_work_order"
 """A parts issue names a work order that is not in the work orders source. Kept as written."""
-ANOMALY_LIKELY_DOUBLE_ENTRY = "likely_double_entry"
-"""Two work order IDs look like one job. Both are kept; record_id is the second one."""
+ANOMALY_DOUBLE_ENTRY = "double_entry"
+"""Every field but the ID matches an earlier work order. Both are kept, but it is one event; record_id is
+the later row."""
+ANOMALY_POSSIBLE_DOUBLE_ENTRY = "possible_double_entry"
+"""Two work orders look like one job but differ somewhere, so a person should check. Both count;
+record_id is the one reported later."""
+ANOMALY_LIKELY_DOUBLE_ENTRY = ANOMALY_DOUBLE_ENTRY  # old name, until linking.py uses the new one
 ANOMALY_SENSOR_ERROR_VALUE = "sensor_error_value"
 """Readings hold an error code such as -999 instead of a measurement; they are not used."""
 ANOMALY_STUCK_SENSOR = "stuck_sensor"

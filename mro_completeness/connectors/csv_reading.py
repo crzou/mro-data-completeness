@@ -48,6 +48,8 @@ class RowParser:
     source: str
     row: CsvRow
     record_id: str | None
+    read_at: datetime
+    """When the data was read; anything dated later is a typing error."""
     anomalies: list[Anomaly] = field(default_factory=list)
     zoned_times: int = 0
     """How many timestamps in this row carried a time zone."""
@@ -89,7 +91,7 @@ class RowParser:
             self.zoned_times += 1
             moment = moment.astimezone(timezone.utc).replace(tzinfo=None)
         # A day of slack, so a time zone difference is never mistaken for the future.
-        if moment > datetime.now() + timedelta(days=1):
+        if moment > self.read_at + timedelta(days=1):
             self.flag(ANOMALY_FUTURE_DATE, column, "is in the future")
             return None
         return moment
@@ -109,7 +111,11 @@ class RowParser:
         return value
 
     def as_date(self, column: str) -> date | None:
-        return self._parse(column, date.fromisoformat, "an ISO 8601 date")
+        day = self._parse(column, date.fromisoformat, "an ISO 8601 date")
+        if day is not None and day > (self.read_at + timedelta(days=1)).date():
+            self.flag(ANOMALY_FUTURE_DATE, column, "is in the future")
+            return None
+        return day
 
     def as_float(self, column: str) -> float | None:
         return self._parse(column, _finite_float, "a number")

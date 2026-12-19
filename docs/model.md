@@ -73,7 +73,8 @@ Anomaly(source: str, record_id: str | None, kind: str, detail: str)
 ```python
 class Connector(Protocol):
     source_name: str                      # "work_orders"
-    def load(self, folder: Path) -> LoadResult: ...
+    def load(self, folder: Path, read_at: datetime | None = None) -> LoadResult: ...
+    # read_at: when the data was read (default: now); anything dated later is a typing error
 
 LoadResult(records: list[...], anomalies: list[Anomaly])
 ```
@@ -91,13 +92,17 @@ silently dropped.
 
 | Also recorded as an anomaly | What happens to the value |
 | --- | --- |
-| A timestamp in the future | `None` |
+| A date more than a day after `read_at` (the slack covers time zones) | `None` |
 | Labor hours of 0 or less, or over 200 | `None` |
 | A blank `work_type` | Kept, but the work order can't be counted as an event |
 | A parts issue for a work order that doesn't exist | Kept as written; it links to nothing |
-| A likely double entry: two IDs, same asset text, work type and symptom, reported within 2 hours and before the first was finished | Both kept; counted as one event, from the first |
+| `double_entry`: two IDs, every other field matches, and asset, work type, symptom and report time are filled in | Both kept; counted as one event, from the first row |
+| `possible_double_entry`: two IDs, same asset text, work type and symptom, reported within 2 hours and before the first was finished | Both kept and both counted; a person should check |
 | Sensor error codes (-999 and similar), or 14 or more identical readings in a row | Those readings are not used |
 | A file that isn't UTF-8, or timestamps with a time zone | Read as Windows text; converted to UTC |
+
+A part booked to the second ID of a `double_entry` is not moved to the first, because linking is exact, so
+the first job can look as if it used no part.
 
 The limits (200 hours, 2 hours, 14 readings) are judgment calls, not researched figures.
 
@@ -252,7 +257,7 @@ never reads it; only tests do, to check each planted gap is found and counted co
 | No sensor data for snowcats at all | missing source |
 | Rare failure modes (e.g. `haul_rope_wear`, `track_damage`) | 1 to 3 events each |
 | Anomalies: `completed_at` before `reported_at` (either one may be the wrong one), a duplicate ID, unparseable values | a handful |
-| A future date, implausible labor hours, blank work types, a double entry, parts booked to unknown work orders | 1 or 2 each |
+| A future date, implausible labor hours, blank work types, a double entry, a possible double entry, parts booked to unknown work orders | 1 or 2 each |
 | A sensor writing an error code, a sensor stuck on one value | one each, 3 and 10 days |
 
 The generator takes an optional `--seed`. Without one it is random, and the tests must pass for any

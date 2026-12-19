@@ -14,16 +14,18 @@ from mro_completeness.connectors import (
     WorkOrdersConnector,
     load_dataset,
 )
+from mro_completeness.linking import build_events
 from mro_completeness.model import (
     ANOMALY_COMPLETED_BEFORE_REPORTED,
     ANOMALY_DUPLICATE_ID,
     ANOMALY_FUTURE_DATE,
     ANOMALY_IMPLAUSIBLE_VALUE,
-    ANOMALY_LIKELY_DOUBLE_ENTRY,
+    ANOMALY_DOUBLE_ENTRY,
     ANOMALY_MALFORMED_ROW,
     ANOMALY_MISSING_COLUMN,
     ANOMALY_MISSING_WORK_TYPE,
     ANOMALY_NOT_UTF8,
+    ANOMALY_POSSIBLE_DOUBLE_ENTRY,
     ANOMALY_ROW_SKIPPED,
     ANOMALY_SENSOR_ERROR_VALUE,
     ANOMALY_SOURCE_MISSING,
@@ -183,7 +185,7 @@ def test_a_missing_source_file_is_recorded_and_contributes_no_records(tmp_path):
 
 def test_load_dataset_takes_data_observed_until_from_the_latest_timestamp_in_any_source(tmp_path):
     write(tmp_path, "assets.csv", "asset_id,asset_name,asset_type,location,installed_on",
-          "P-01,Pump 1,pump,Plant,2030-01-01")  # a date, not a timestamp: ignored
+          "P-01,Pump 1,pump,Plant,2025-06-01")  # a date, not a timestamp: ignored
     write(tmp_path, "work_orders.csv", WO_HEADER, GOOD_WO)
     write(tmp_path, "parts_issues.csv",
           "issue_id,work_order_id,part_number,part_description,quantity,issued_at",
@@ -217,6 +219,26 @@ def load_work_orders(folder: Path, *rows: str):
     return WorkOrdersConnector().load(write(folder, "work_orders.csv", WO_HEADER, *rows))
 
 
+def test_the_moment_the_data_was_read_decides_what_counts_as_the_future(tmp_path):
+    # A day of slack, so a time zone difference is never mistaken for the future.
+    load_work_orders(tmp_path, GOOD_WO)  # reported 08:00 and completed 12:00 on 10 January
+    write(tmp_path, "assets.csv", "asset_id,asset_name,asset_type,location,installed_on",
+          "P-01,Pump 1,pump,Plant,2025-01-11")
+    write(tmp_path, "parts_issues.csv",
+          "issue_id,work_order_id,part_number,part_description,quantity,issued_at",
+          "PI-1,WO-1,X-1,Seal,1,2025-01-10T11:00")
+    write(tmp_path, "sensor_readings.csv", "asset_id,measured_at,metric,value",
+          "P-01,2025-01-10T07:00,pressure_bar,3.2", "P-01,2025-01-10T11:00,pressure_bar,3.2")
+
+    def future(read_at: datetime) -> list[tuple[str, str | None]]:
+        dataset = load_dataset(tmp_path, read_at=read_at)
+        return [(a.source, a.record_id) for a in dataset.anomalies if a.kind == ANOMALY_FUTURE_DATE]
+
+    assert future(datetime(2025, 1, 10, 12, 0)) == []
+    assert future(datetime(2025, 1, 9, 10, 0)) == [
+        ("assets", "P-01"), ("work_orders", "WO-1"), ("parts_issues", "PI-1"), ("sensor_readings", None)]
+
+
 def test_a_date_in_the_future_becomes_none_so_it_cannot_stretch_the_observed_period(tmp_path):
     load_work_orders(tmp_path, GOOD_WO.replace("2025-01-10T12:00", "2062-01-10T12:00"))
     dataset = load_dataset(tmp_path)
@@ -245,14 +267,14 @@ def test_a_blank_work_type_is_recorded_because_the_job_drops_out_of_the_assessme
     (("P-01", "P-02"), False),
     (("Seal leaking", "Seal worn"), False),
 ])
-def test_a_likely_double_entry_has_the_same_asset_and_symptom_within_two_hours(tmp_path, change, flagged):
+def test_a_possible_double_entry_has_the_same_asset_and_symptom_within_two_hours(tmp_path, change, flagged):
     result = load_work_orders(tmp_path, GOOD_WO, GOOD_WO.replace("WO-1", "WO-2").replace(*change))
     assert len(result.records) == 2
-    assert kinds(result) == ([(ANOMALY_LIKELY_DOUBLE_ENTRY, "WO-2")] if flagged else [])
+    assert kinds(result) == ([(ANOMALY_POSSIBLE_DOUBLE_ENTRY, "WO-2")] if flagged else [])
 
 
 @pytest.mark.parametrize("second_report", ["T08:30", "T09:00"])
-def test_the_same_symptom_after_the_first_job_was_finished_is_a_new_failure_not_a_double_entry(
+def test_the_same_symptom_after_the_first_job_was_finished_is_a_new_failure_not_a_possible_double_entry(
     tmp_path, second_report
 ):
     first = GOOD_WO.replace("T12:00", "T08:30")
@@ -260,11 +282,49 @@ def test_the_same_symptom_after_the_first_job_was_finished_is_a_new_failure_not_
     assert kinds(result) == []
 
 
-def test_a_repeated_id_around_a_double_entry_never_flags_the_first_job(tmp_path):
+def test_a_work_order_that_repeats_every_field_under_a_new_id_is_a_double_entry_of_the_first_row(tmp_path):
+    copies = [GOOD_WO.replace("WO-1", new_id) for new_id in ("WO-9", "WO-1", "WO-5")]
+    result = load_work_orders(tmp_path, *copies)
+    assert len(result.records) == 3
+    assert kinds(result) == [(ANOMALY_DOUBLE_ENTRY, "WO-1"), (ANOMALY_DOUBLE_ENTRY, "WO-5")]
+    assert all("WO-9" in a.detail for a in result.anomalies)
+
+
+@pytest.mark.parametrize("change", [
+    ("T12:00", "T12:05"), ("seal_leak", "bearing_wear"), ("A. Tech", "B. Tech"), (",3.5", ",4")])
+def test_one_different_field_makes_it_only_a_possible_double_entry(tmp_path, change):
+    result = load_work_orders(tmp_path, GOOD_WO, GOOD_WO.replace("WO-1", "WO-2").replace(*change))
+    assert kinds(result) == [(ANOMALY_POSSIBLE_DOUBLE_ENTRY, "WO-2")]
+
+
+@pytest.mark.parametrize("blank", ["P-01", "corrective", "2025-01-10T08:00", "Seal leaking"])
+def test_identical_rows_missing_a_field_that_identifies_the_job_are_not_a_double_entry(tmp_path, blank):
+    row = GOOD_WO.replace(blank, "")
+    result = load_work_orders(tmp_path, row, row.replace("WO-1", "WO-2"))
+    assert ANOMALY_DOUBLE_ENTRY not in [a.kind for a in result.anomalies]
+
+
+def test_only_an_exact_double_entry_is_left_out_of_the_events(tmp_path):
+    exact = GOOD_WO.replace("WO-1", "WO-2")
+    near = GOOD_WO.replace("WO-1", "WO-3").replace("T08:00", "T08:30")
+    load_work_orders(tmp_path, GOOD_WO, exact, near)
+    assert [e.work_order_id for e in build_events(load_dataset(tmp_path), 72, 90)] == ["WO-1", "WO-3"]
+
+
+def test_two_real_failures_within_two_hours_both_count_without_a_warning(tmp_path):
+    first = GOOD_WO.replace("T12:00", "T08:40")
+    again = GOOD_WO.replace("WO-1", "WO-2").replace("T08:00", "T09:30")
+    load_work_orders(tmp_path, first, again)
+    dataset = load_dataset(tmp_path)
+    assert [a for a in dataset.anomalies if a.source == "work_orders"] == []
+    assert [e.work_order_id for e in build_events(dataset, 72, 90)] == ["WO-1", "WO-2"]
+
+
+def test_a_repeated_id_around_a_possible_double_entry_never_flags_the_first_job(tmp_path):
     second = GOOD_WO.replace("WO-1", "WO-2").replace("T08:00", "T08:30")
     result = load_work_orders(tmp_path, GOOD_WO, second, GOOD_WO.replace("T08:00", "T09:00"))
-    assert [k for k in kinds(result) if k[0] == ANOMALY_LIKELY_DOUBLE_ENTRY] == [
-        (ANOMALY_LIKELY_DOUBLE_ENTRY, "WO-2")]
+    assert [k for k in kinds(result) if k[0] == ANOMALY_POSSIBLE_DOUBLE_ENTRY] == [
+        (ANOMALY_POSSIBLE_DOUBLE_ENTRY, "WO-2")]
 
 
 def test_a_part_booked_to_a_work_order_that_does_not_exist_is_kept_and_recorded(tmp_path):
