@@ -142,8 +142,8 @@ def test_the_cleaning_plan_keeps_the_given_order_and_leaves_out_fixes_that_need_
     assert "Treat asset name &#x27;1&#x27;" not in plan
     assert "Description doesn&#x27;t mention the failure mode" in plan  # evidence against
     ready_now = sum(1 for s in sample_assessment().scenarios if s.status == "Ready")
-    assert f"(bringing the total to {ready_now + 4} of 33 scenarios)" in plan  # the running total starts from Ready now
-    assert f"(bringing the total to {ready_now + 4 + 2 + 1} of 33 scenarios)" in plan
+    assert f"<b>+4</b> scenarios Ready ({ready_now + 4} of 33) · <b>+14</b> usable examples" in plan
+    assert f"<b>+1</b> scenario Ready ({ready_now + 4 + 2 + 1} of 33) · <b>+1</b> usable example<" in plan
     assert "someone needs to look it up" in plan  # fill_from_records has no candidate
 
 

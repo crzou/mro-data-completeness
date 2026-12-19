@@ -273,11 +273,10 @@ def _plan_step(a: Assessment, step: int, fix: Fix, ready_so_far: int, not_ready:
     return (
         f'<li class="fix" id="plan-step-{step}" value="{step}">\n'
         f"<h3>{_text(fix.title)}</h3>\n"
-        f'<p class="gain"><b>{fix.scenarios_moved_to_ready}</b> '
-        f"{_plural(fix.scenarios_moved_to_ready, 'scenario', 'scenarios')} moved to Ready "
-        f"(bringing the total to {ready_so_far} of {len(a.scenarios)} scenarios) · "
-        f"<b>{fix.events_made_usable}</b> {_plural(fix.events_made_usable, 'event', 'events')} "
-        "made usable</p>\n"
+        f'<p class="gain"><b>+{fix.scenarios_moved_to_ready}</b> '
+        f"{_plural(fix.scenarios_moved_to_ready, 'scenario', 'scenarios')} Ready "
+        f"({ready_so_far} of {len(a.scenarios)}) · <b>+{fix.events_made_usable}</b> usable "
+        f"{_plural(fix.events_made_usable, 'example', 'examples')}</p>\n"
         "<dl>\n"
         f"<dt>What's wrong</dt><dd>{_text(_what_is_wrong(fix.kind))}</dd>\n"
         f"<dt>Why it matters to the agent</dt><dd>{_text(fix.why_it_matters)}</dd>\n"
