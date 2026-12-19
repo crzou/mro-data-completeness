@@ -93,7 +93,6 @@ the later row."""
 ANOMALY_POSSIBLE_DOUBLE_ENTRY = "possible_double_entry"
 """Two work orders look like one job but differ somewhere, so a person should check. Both count;
 record_id is the one reported later."""
-ANOMALY_LIKELY_DOUBLE_ENTRY = ANOMALY_DOUBLE_ENTRY  # old name, until linking.py uses the new one
 ANOMALY_SENSOR_ERROR_VALUE = "sensor_error_value"
 """Readings hold an error code such as -999 instead of a measurement; they are not used."""
 ANOMALY_STUCK_SENSOR = "stuck_sensor"

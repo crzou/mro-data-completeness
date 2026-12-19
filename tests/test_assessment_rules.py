@@ -10,7 +10,8 @@ from mro_completeness.assess import assess
 from mro_completeness.fixes import match_asset_ref
 from mro_completeness.linking import build_events
 from mro_completeness.model import (
-    ANOMALY_LIKELY_DOUBLE_ENTRY,
+    ANOMALY_DOUBLE_ENTRY,
+    ANOMALY_POSSIBLE_DOUBLE_ENTRY,
     STATUS_FIXABLE,
     STATUS_NEEDS_NEW_DATA,
     STATUS_READY,
@@ -236,19 +237,34 @@ def test_a_duplicated_work_order_id_is_counted_once(tmp_path):
     assert (held.events_total, held.usable_now, held.status) == (1, 1, STATUS_READY)
 
 
-def test_a_likely_double_entry_is_one_event_and_is_not_offered_for_an_unlinked_part(tmp_path):
+def test_an_exact_double_entry_is_one_event_and_is_not_offered_for_an_unlinked_part(tmp_path):
     first = work_order("WO-1", "CL-01", "brake_fault", 1)
-    second = replace(first, work_order_id="WO-2", reported_at=first.reported_at + timedelta(minutes=30))
+    copy = replace(first, work_order_id="WO-2")
     unlinked = replace(part_for(first, "LFT-1101"), work_order_id=None)
-    flag = Anomaly("work_orders", "WO-2", ANOMALY_LIKELY_DOUBLE_ENTRY, "looks like the same job as WO-1")
-    data = replace(dataset([first, second], [unlinked]), anomalies=[flag])
+    flag = Anomaly("work_orders", "WO-2", ANOMALY_DOUBLE_ENTRY, "every field but the ID matches WO-1")
+    data = replace(dataset([first, copy], [unlinked]), anomalies=[flag])
 
     assert [e.work_order_id for e in build_events(data, 72, 90)] == ["WO-1"]
     assessment = assess(data, tasks_file(tmp_path, PLAN_REPAIR_ONLY, 2))
     brake = scenario(assessment, "plan_repair", "chairlift", "brake_fault")
-    assert (brake.events_total, brake.usable_if_fixed) == (1, 1)  # two events would have made it Fixable
+    assert (brake.events_total, brake.usable_if_fixed) == (1, 1)
     [fix] = assessment.cleaning_plan
     assert [c.value for c in fix.candidates] == ["WO-1"] and not fix.ambiguous
+    assert assessment.anomalies == [flag]
+
+
+def test_a_possible_double_entry_stays_an_event_and_a_candidate_for_an_unlinked_part(tmp_path):
+    first = work_order("WO-1", "CL-01", "brake_fault", 1)
+    similar = replace(first, work_order_id="WO-2", reported_at=first.reported_at + timedelta(minutes=30))
+    unlinked = replace(part_for(first, "LFT-1101"), work_order_id=None)
+    flag = Anomaly("work_orders", "WO-2", ANOMALY_POSSIBLE_DOUBLE_ENTRY, "may be the same job as WO-1")
+    data = replace(dataset([first, similar], [unlinked]), anomalies=[flag])
+
+    assert [e.work_order_id for e in build_events(data, 72, 90)] == ["WO-1", "WO-2"]
+    assessment = assess(data, tasks_file(tmp_path, PLAN_REPAIR_ONLY, 2))
+    assert scenario(assessment, "plan_repair", "chairlift", "brake_fault").events_total == 2
+    [fix] = assessment.cleaning_plan
+    assert [c.value for c in fix.candidates] == ["WO-1", "WO-2"] and fix.ambiguous
     assert assessment.anomalies == [flag]
 
 
