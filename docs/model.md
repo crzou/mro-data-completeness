@@ -147,7 +147,7 @@ covers every work order with that text.
 | `map_asset_ref` | cleaning | an `asset_id` for a free-text `asset_ref` | the normalized text match, plus parts issued for that asset on the same day if any |
 | `link_parts_issue` | cleaning | a `work_order_id` for an unlinked parts issue | same asset family part, issued within 24 h of the work order |
 | `infer_failure_mode` | cleaning | a `failure_mode` from `symptom_text` | the keyword rule that matched (from `failure_modes.toml`) |
-| `fill_from_records` | cleaning | no value; someone must look up labor hours or technician (e.g. timesheets) | which events are missing it |
+| `fill_from_records` | cleaning | no value; someone must look up the missing labor hours, technician, completion time or symptom text (e.g. timesheets) | which events are missing it |
 | `check_conflicting_times` | cleaning | no value; someone must check both `reported_at` and `completed_at`, without assuming which is wrong | which events were completed before being reported |
 | `collect_source` | collecting | start collecting a missing source for an asset type (e.g. snowcat sensors) | scenarios blocked |
 | `collect_examples` | collecting | more examples of a rare failure mode | current count vs `min_usable_events` |
@@ -181,7 +181,8 @@ top of their gain range.
 
 ## 9. Assessment output (what the report and tests consume)
 
-`assess(dataset, tasks) -> Assessment`, a plain dataclass tree that can also be written as JSON:
+`assess(dataset, tasks_file=None) -> Assessment` (`mro_completeness/assess.py`; the default is the packaged
+`tasks.toml`), a plain dataclass tree that can also be written as JSON:
 
 ```
 Assessment
@@ -207,7 +208,8 @@ Assessment
 ```
 mro_completeness/        the tool (no knowledge of ski resorts outside failure_modes.toml)
   model.py  connectors/  linking.py  requirements.py  tasks.toml  failure_modes.toml
-  scoring.py  fixes.py  report/  cli.py  __main__.py
+  domain.py (loads failure_modes.toml)  scoring.py  fixes.py  assess.py (the whole pipeline)
+  report/  cli.py  __main__.py
 generator/               the synthetic Powder Ridge data, separate from the tool
 tests/
 data/powder_ridge/       generated, committed so the demo needs no generation step
