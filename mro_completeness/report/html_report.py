@@ -279,7 +279,7 @@ def _cleaning_plan(a: Assessment) -> str:
         "Cleaning plan",
         "<p>Suggested fixes to the records you already have, best first. Shown in full: every fix that "
         "helps a scenario that isn't Ready yet, even if it isn't enough by itself. The rest are folded "
-        "at the end and keep their step numbers. Nothing is changed until you accept a fix.</p>\n" + body,
+        "at the end and keep their step numbers. This tool never changes your records.</p>\n" + body,
     )
 
 
