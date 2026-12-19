@@ -110,12 +110,16 @@ task means editing the TOML; adding a new kind of check means one function.
 
 | Task | Requirements | Why |
 | --- | --- | --- |
-| `diagnose` | `asset_linked`, `failure_mode_recorded`, `symptom_recorded`, `sensor_window_present` | To learn and be tested on going from symptom and readings to a cause, the agent needs all three for the same failure on a known asset. |
+| `diagnose` | `asset_linked`, `failure_mode_recorded`, `symptom_recorded`, `times_consistent`, `sensor_window_present` | To learn and be tested on going from symptom and readings to a cause, the agent needs all three for the same failure on a known asset. |
 | `plan_repair` | `asset_linked`, `failure_mode_recorded`, `parts_linked`, `labor_recorded`, `technician_recorded` | To recommend parts and effort, the agent needs to see what a real repair of that failure used. |
-| `check_fix_held` | `asset_linked`, `failure_mode_recorded`, `completion_recorded`, `follow_up_observable` | To judge whether a repair worked, the agent needs the asset's history after the repair. |
+| `check_fix_held` | `asset_linked`, `failure_mode_recorded`, `completion_recorded`, `times_consistent`, `follow_up_observable` | To judge whether a repair worked, the agent needs the asset's history after the repair. |
 
 Settings in the same file: `sensor_window_hours = 72`, `follow_up_days = 90`, `min_usable_events = 5`
 (a placeholder; see README Limitations).
+
+`times_consistent` fails when `completed_at` is before `reported_at`. One of the two is probably wrong and
+the record can't show which, so neither is trusted: the sensor window depends on the report time and the
+follow-up window on the completion time. The suggested fix is to check both.
 
 `follow_up_observable` fails when `completed_at + follow_up_days` is after `data_observed_until`. Those
 events are **not yet observable**: excluded from that task's counts and shown separately, because no
@@ -144,6 +148,7 @@ covers every work order with that text.
 | `link_parts_issue` | cleaning | a `work_order_id` for an unlinked parts issue | same asset family part, issued within 24 h of the work order |
 | `infer_failure_mode` | cleaning | a `failure_mode` from `symptom_text` | the keyword rule that matched (from `failure_modes.toml`) |
 | `fill_from_records` | cleaning | no value; someone must look up labor hours or technician (e.g. timesheets) | which events are missing it |
+| `check_conflicting_times` | cleaning | no value; someone must check both `reported_at` and `completed_at`, without assuming which is wrong | which events were completed before being reported |
 | `collect_source` | collecting | start collecting a missing source for an asset type (e.g. snowcat sensors) | scenarios blocked |
 | `collect_examples` | collecting | more examples of a rare failure mode | current count vs `min_usable_events` |
 
@@ -182,13 +187,16 @@ top of their gain range.
 Assessment
   data_observed_until, settings (window, follow-up, min_usable_events)
   scenarios: [ScenarioResult(task, asset_type, failure_mode, status, usable_now,
-               usable_if_fixed, events_total, unmet: {requirement_id: count})]
+               usable_if_fixed, events_total, unmet: {requirement_id: count},
+               fixes_needed: [fix_id])]          # Fixable only: cleaning fixes that together are enough
   unplaced_events: [work_order_id, reason]
   not_yet_observable: count per scenario
   cleaning_plan: [Fix(fix_id, kind, title, why_it_matters, affected_work_orders,
                   candidates: [Candidate(value, evidence_for: [str], evidence_against: [str])],
                   ambiguous: bool, scenarios_moved_to_ready, events_made_usable,
-                  gain_range: (min, max) | None)]     # gain_range only for ambiguous fixes
+                  gain_range: (min, max) | None,      # gain_range only for ambiguous fixes
+                  scenarios_helped: [scenario])]      # closes a gap there, even if the event still needs
+                                                      # something else; empty for ambiguous fixes
   unmatched: [(kind, raw_value, affected_work_orders)]
   collecting: [CollectItem(kind, title, why_it_matters, scenarios_blocked)]
   anomalies: [Anomaly]
@@ -222,7 +230,7 @@ never reads it; only tests do, to check each planted gap is found and counted co
 | Missing `labor_hours` or `technician` | 8% |
 | No sensor data for snowcats at all | missing source |
 | Rare failure modes (e.g. `haul_rope_wear`, `track_damage`) | 1 to 3 events each |
-| Anomalies: `completed_at` before `reported_at`, a duplicate ID | a handful |
+| Anomalies: `completed_at` before `reported_at` (either one may be the wrong one), a duplicate ID | a handful |
 
 The generator takes an optional `--seed`. Without one it is random, and the tests must pass for any
 seed, so nothing depends on a lucky draw.
