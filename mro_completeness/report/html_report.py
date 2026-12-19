@@ -66,6 +66,27 @@ UNMATCHED_KIND_LABELS = {
     "link_parts_issue": "Parts issue with no matching work order",
     "infer_failure_mode": "Symptom text that matches no failure mode",
 }
+ANOMALY_LABELS = {
+    "unparseable_value": "Unreadable value, treated as blank",
+    "implausible_value": "Unlikely value, treated as blank",
+    "future_date": "Date in the future, treated as blank",
+    "completed_before_reported": "Completed before reported, both times kept",
+    "duplicate_id": "Same ID used again, counted once",
+    "double_entry": "Job entered twice, counted once",
+    "possible_double_entry": "Job possibly entered twice, both counted",
+    "missing_work_type": "No work type, not counted",
+    "unknown_work_order": "Work order not found, part not linked",
+    "sensor_error_value": "Sensor error code, not used",
+    "stuck_sensor": "Stuck sensor, not used",
+    "row_skipped": "Row missing a required value, not used",
+    "malformed_row": "Extra cells in a row, not read",
+    "missing_column": "Missing column, treated as blank",
+    "unexpected_column": "Unknown column, not read",
+    "source_missing": "Missing file, nothing read",
+    "not_utf8": "Not UTF-8, read as Windows text",
+    "time_zone_converted": "Time zone, converted to UTC",
+}
+"""What is wrong, then what was done about it. The section intro promises the second part."""
 STATUS_CSS_CLASS = {
     STATUS_READY: "ready",
     STATUS_FIXABLE: "fixable",
@@ -343,7 +364,8 @@ def _collect_or_wait(a: Assessment) -> str:
         "collect-or-wait",
         "Collect or wait",
         "<p>Cleaning alone can't make these scenarios Ready. Each item says what to collect or wait for, "
-        "starting with those that block the most scenarios.</p>\n"
+        "starting with those that block the most scenarios. Counts assume you accept every fix in the "
+        "cleaning plan.</p>\n"
         f'<ol class="plan">\n{items}\n</ol>',
     )
 
@@ -429,22 +451,26 @@ def _anomalies(a: Assessment) -> str:
         return _section("anomalies", "Anomalies in the records",
                         '<p class="empty">No anomalies were found while reading the records.</p>')
     kinds = Counter(anomaly.kind for anomaly in a.anomalies)
-    summary = "".join(f"<li>{_text(_words(kind))}: <b>{count}</b></li>" for kind, count in kinds.most_common())
+    summary = "".join(f"<li>{_text(_anomaly_label(kind))}: <b>{count}</b></li>"
+                      for kind, count in kinds.most_common())
     rows = "".join(
         f"<tr><td>{_text(_words(x.source))}</td><td><code>{_text(x.record_id or '')}</code></td>"
-        f"<td>{_text(_words(x.kind))}</td><td>{_text(x.detail)}</td></tr>"
+        f"<td>{_text(_anomaly_label(x.kind))}</td><td>{_text(x.detail)}</td></tr>"
         for x in a.anomalies
     )
     return _section(
         "anomalies",
         "Anomalies in the records",
-        "<p>Rows that can't be fully trusted, such as unreadable dates, a repair finished before it was "
-        "reported, or the same ID used twice. They are kept and counted, never silently dropped; check "
-        "them at the source.</p>\n"
+        "<p>Records that can't be fully trusted. Nothing is dropped silently: each row says what was "
+        "done. Check them at the source.</p>\n"
         f'<ul class="compact">{summary}</ul>\n'
-        "<table><thead><tr><th>Source</th><th>Record</th><th>Kind</th><th>Detail</th></tr></thead>"
+        "<table><thead><tr><th>Source</th><th>Record</th><th>What we found and did</th><th>Detail</th></tr></thead>"
         f"<tbody>{rows}</tbody></table>",
     )
+
+
+def _anomaly_label(kind: str) -> str:
+    return ANOMALY_LABELS.get(kind, _words(kind).capitalize())
 
 
 def _settings(a: Assessment) -> str:
@@ -648,6 +674,7 @@ ul.compact { margin:4px 0; padding-left:20px; }
 .time-only { background:#eef3fb; border-left:4px solid #4a6fa5; padding:10px 14px; }
 code { font-family:Consolas, "SF Mono", Menlo, monospace; font-size:13px; background:#f0f2f5;
   padding:0 4px; border-radius:3px; }
+#anomalies td code, #unplaced td code { white-space:nowrap; }
 details.folded { margin-top:12px; padding:10px 14px; border:1px solid var(--line); border-radius:8px; }
 details summary { cursor:pointer; color:#2f5d9e; }
 @media print { body { background:#fff; } main { padding:0; } header, section { padding:16px; }
