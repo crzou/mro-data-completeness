@@ -79,7 +79,11 @@ LoadResult(records: list[...], anomalies: list[Anomaly])
 ```
 
 `Dataset` bundles the four record lists, all anomalies, and `data_observed_until: datetime`, the latest
-timestamp seen in any source. Adding a new system means writing one connector that returns these records.
+timestamp seen in any source.
+
+Reading the same kind of data from another system means writing one connector and using it in
+`load_dataset`, which names its four connectors by hand. A new kind of data (say, inspections) also needs
+a record type and a field on `Dataset`, and changes to linking, requirements and fixes.
 
 **Anomalies are evidence.** Rows that cannot be trusted (unparseable dates, `completed_at` before
 `reported_at`, duplicate IDs) are kept where possible, counted, and shown in the report. Nothing is
