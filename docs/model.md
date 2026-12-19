@@ -181,8 +181,8 @@ top of their gain range.
 
 ## 9. Assessment output (what the report and tests consume)
 
-`assess(dataset, tasks_file=None) -> Assessment` (`mro_completeness/assess.py`; the default is the packaged
-`tasks.toml`), a plain dataclass tree that can also be written as JSON:
+`assess(dataset, tasks_file=None, failure_modes_file=None) -> Assessment` (`mro_completeness/assess.py`; the
+defaults are the packaged `tasks.toml` and `failure_modes.toml`), a plain dataclass tree that can also be written as JSON:
 
 ```
 Assessment

@@ -196,7 +196,7 @@ def placement(event: Event, domain: Domain) -> tuple[tuple[str, str] | None, str
     elif event.asset.asset_type is None:
         reasons.append(f"asset {event.asset.asset_id} has no asset type in the registry")
     elif event.asset.asset_type not in domain.asset_types:
-        reasons.append(f"asset type '{event.asset.asset_type}' is not in failure_modes.toml")
+        reasons.append(f"asset type '{event.asset.asset_type}' is not in the failure modes file")
     if event.failure_mode is None:
         reasons.append("no failure mode recorded")
     elif not reasons and not domain.has_cell(event.asset_type, event.failure_mode):  # type: ignore[arg-type]
