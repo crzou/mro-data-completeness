@@ -259,6 +259,7 @@ def test_a_blank_work_type_is_recorded_because_the_job_drops_out_of_the_assessme
     result = load_work_orders(tmp_path, GOOD_WO.replace("corrective", ""))
     assert result.records[0].work_type is None
     assert kinds(result) == [(ANOMALY_MISSING_WORK_TYPE, "WO-1")]
+    assert result.anomalies[0].detail.startswith("line 2: work_type is empty")
 
 
 @pytest.mark.parametrize(("change", "flagged"), [

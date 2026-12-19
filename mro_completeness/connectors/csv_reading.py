@@ -97,9 +97,10 @@ class RowParser:
         return moment
 
     def flag(self, kind: str, column: str, problem: str) -> None:
+        text = self.raw(column)
         self.anomalies.append(Anomaly(
             self.source, self.record_id, kind,
-            f"line {self.row.line_number}: {column}={self.raw(column)!r} {problem}"))
+            f"line {self.row.line_number}: {column}{'' if text is None else f'={text!r}'} {problem}"))
 
     def as_float_between(self, column: str, above: float, at_most: float) -> float | None:
         """A number in (above, at_most]; anything else is recorded as implausible and becomes None."""
