@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,11 +17,20 @@ from mro_completeness.connectors import (
 from mro_completeness.model import (
     ANOMALY_COMPLETED_BEFORE_REPORTED,
     ANOMALY_DUPLICATE_ID,
+    ANOMALY_FUTURE_DATE,
+    ANOMALY_IMPLAUSIBLE_VALUE,
+    ANOMALY_LIKELY_DOUBLE_ENTRY,
     ANOMALY_MALFORMED_ROW,
     ANOMALY_MISSING_COLUMN,
+    ANOMALY_MISSING_WORK_TYPE,
+    ANOMALY_NOT_UTF8,
     ANOMALY_ROW_SKIPPED,
+    ANOMALY_SENSOR_ERROR_VALUE,
     ANOMALY_SOURCE_MISSING,
+    ANOMALY_STUCK_SENSOR,
+    ANOMALY_TIME_ZONE_CONVERTED,
     ANOMALY_UNEXPECTED_COLUMN,
+    ANOMALY_UNKNOWN_WORK_ORDER,
     ANOMALY_UNPARSEABLE_VALUE,
 )
 
@@ -93,7 +102,7 @@ def test_completed_before_reported_keeps_both_timestamps_and_is_recorded(tmp_pat
 
 
 def test_completed_at_the_same_moment_as_reported_is_not_an_anomaly(tmp_path):
-    row = "WO-1,P-01,corrective,2025-01-10T08:00,2025-01-10T08:00,Seal leaking,seal_leak,A. Tech,0"
+    row = "WO-1,P-01,corrective,2025-01-10T08:00,2025-01-10T08:00,Seal leaking,seal_leak,A. Tech,1"
     result = WorkOrdersConnector().load(write(tmp_path, "work_orders.csv", WO_HEADER, row))
     assert result.anomalies == []
 
@@ -202,3 +211,98 @@ def test_load_dataset_gathers_the_anomalies_of_every_source(tmp_path):
 def test_load_dataset_refuses_a_folder_that_does_not_exist(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_dataset(tmp_path / "nope")
+
+
+def load_work_orders(folder: Path, *rows: str):
+    return WorkOrdersConnector().load(write(folder, "work_orders.csv", WO_HEADER, *rows))
+
+
+def test_a_date_in_the_future_becomes_none_so_it_cannot_stretch_the_observed_period(tmp_path):
+    load_work_orders(tmp_path, GOOD_WO.replace("2025-01-10T12:00", "2062-01-10T12:00"))
+    dataset = load_dataset(tmp_path)
+    assert dataset.work_orders[0].completed_at is None
+    assert dataset.data_observed_until == datetime(2025, 1, 10, 8, 0)
+    assert (ANOMALY_FUTURE_DATE, "WO-1") in kinds(dataset)
+
+
+@pytest.mark.parametrize(("hours", "accepted"), [
+    ("0", False), ("-2", False), ("0.1", True), ("200", True), ("200.5", False)])
+def test_labor_hours_must_be_above_zero_and_at_most_200(tmp_path, hours, accepted):
+    result = load_work_orders(tmp_path, GOOD_WO.replace(",3.5", f",{hours}"))
+    assert result.records[0].labor_hours == (float(hours) if accepted else None)
+    assert kinds(result) == ([] if accepted else [(ANOMALY_IMPLAUSIBLE_VALUE, "WO-1")])
+
+
+def test_a_blank_work_type_is_recorded_because_the_job_drops_out_of_the_assessment(tmp_path):
+    result = load_work_orders(tmp_path, GOOD_WO.replace("corrective", ""))
+    assert result.records[0].work_type is None
+    assert kinds(result) == [(ANOMALY_MISSING_WORK_TYPE, "WO-1")]
+
+
+@pytest.mark.parametrize(("change", "flagged"), [
+    (("T08:00", "T10:00"), True),  # exactly 2 hours later
+    (("T08:00", "T10:01"), False),
+    (("P-01", "P-02"), False),
+    (("Seal leaking", "Seal worn"), False),
+])
+def test_a_likely_double_entry_has_the_same_asset_and_symptom_within_two_hours(tmp_path, change, flagged):
+    result = load_work_orders(tmp_path, GOOD_WO, GOOD_WO.replace("WO-1", "WO-2").replace(*change))
+    assert len(result.records) == 2
+    assert kinds(result) == ([(ANOMALY_LIKELY_DOUBLE_ENTRY, "WO-2")] if flagged else [])
+
+
+def test_a_part_booked_to_a_work_order_that_does_not_exist_is_kept_and_recorded(tmp_path):
+    load_work_orders(tmp_path, GOOD_WO)
+    write(tmp_path, "parts_issues.csv",
+          "issue_id,work_order_id,part_number,part_description,quantity,issued_at",
+          "PI-1,WO-1,X-1,Seal,1,2025-01-10T09:00", "PI-2,WO-7,X-1,Seal,1,2025-01-10T09:00")
+    dataset = load_dataset(tmp_path)
+    assert [p.work_order_id for p in dataset.parts_issues] == ["WO-1", "WO-7"]
+    assert [a.record_id for a in dataset.anomalies if a.kind == ANOMALY_UNKNOWN_WORK_ORDER] == ["PI-2"]
+
+
+def load_sensor_values(folder: Path, values: list[str]):
+    start = datetime(2025, 1, 1)
+    rows = [f"P-01,{(start + timedelta(hours=i)).isoformat()},pressure_bar,{v}" for i, v in enumerate(values)]
+    return SensorReadingsConnector().load(
+        write(folder, "sensor_readings.csv", "asset_id,measured_at,metric,value", *rows))
+
+
+def test_sensor_error_codes_are_left_out_with_one_anomaly_for_all_of_them(tmp_path):
+    result = load_sensor_values(tmp_path, ["3.1", "-999", "-999", "3.2"])
+    assert [r.value for r in result.records] == [3.1, 3.2]
+    assert kinds(result) == [(ANOMALY_SENSOR_ERROR_VALUE, "P-01")]
+    assert "2 readings" in result.anomalies[0].detail
+
+
+@pytest.mark.parametrize(("repeats", "stuck"), [(13, False), (14, True)])
+def test_fourteen_identical_readings_in_a_row_are_left_out_as_a_stuck_sensor(tmp_path, repeats, stuck):
+    result = load_sensor_values(tmp_path, ["3.1"] + ["4.0"] * repeats + ["3.2"])
+    assert len(result.records) == (2 if stuck else 2 + repeats)
+    assert kinds(result) == ([(ANOMALY_STUCK_SENSOR, "P-01")] if stuck else [])
+
+
+@pytest.mark.parametrize("delimiter", [";", "\t"])
+def test_semicolon_and_tab_separated_files_read_like_comma_separated_ones(tmp_path, delimiter):
+    result = WorkOrdersConnector().load(write(
+        tmp_path, "work_orders.csv", WO_HEADER.replace(",", delimiter), GOOD_WO.replace(",", delimiter)))
+    assert result.records[0].labor_hours == 3.5
+    assert result.anomalies == []
+
+
+def test_a_file_in_windows_encoding_is_read_and_recorded(tmp_path):
+    (tmp_path / "work_orders.csv").write_bytes(
+        f"{WO_HEADER}\n{GOOD_WO.replace('A. Tech', 'J. Lefèvre')}\n".encode("cp1252"))
+    result = WorkOrdersConnector().load(tmp_path)
+    assert result.records[0].technician == "J. Lefèvre"
+    assert kinds(result) == [(ANOMALY_NOT_UTF8, None)]
+
+
+def test_times_with_a_zone_become_utc_so_they_compare_with_times_without_one(tmp_path):
+    load_work_orders(tmp_path, GOOD_WO)
+    write(tmp_path, "sensor_readings.csv", "asset_id,measured_at,metric,value",
+          "P-01,2025-01-10T09:00+02:00,pressure_bar,3.2", "P-01,2025-01-10T08:00Z,pressure_bar,3.3")
+    dataset = load_dataset(tmp_path)
+    assert [r.measured_at for r in dataset.sensor_readings] == [
+        datetime(2025, 1, 10, 7, 0), datetime(2025, 1, 10, 8, 0)]
+    assert [k for k, _ in kinds(dataset)].count(ANOMALY_TIME_ZONE_CONVERTED) == 1

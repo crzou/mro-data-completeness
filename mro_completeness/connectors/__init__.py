@@ -10,7 +10,7 @@ from mro_completeness.connectors.base import Connector
 from mro_completeness.connectors.parts_issues import PartsIssuesConnector
 from mro_completeness.connectors.sensor_readings import SensorReadingsConnector
 from mro_completeness.connectors.work_orders import WorkOrdersConnector
-from mro_completeness.model import Dataset, LoadResult
+from mro_completeness.model import ANOMALY_UNKNOWN_WORK_ORDER, Anomaly, Dataset, LoadResult
 
 __all__ = [
     "AssetsConnector",
@@ -35,6 +35,15 @@ def load_dataset(folder: Path | str) -> Dataset:
     sensor_readings = SensorReadingsConnector().load(folder)
     results: list[LoadResult] = [assets, work_orders, parts_issues, sensor_readings]
 
+    # The one check that needs two sources: a part booked to a work order that doesn't exist.
+    known_work_orders = {w.work_order_id for w in work_orders.records}
+    unknown_work_orders = [
+        Anomaly(PartsIssuesConnector.source_name, p.issue_id, ANOMALY_UNKNOWN_WORK_ORDER,
+                f"work_order_id {p.work_order_id!r} is not in the work orders")
+        for p in parts_issues.records
+        if p.work_order_id is not None and p.work_order_id not in known_work_orders
+    ]
+
     timestamps: list[datetime] = []
     for work_order in work_orders.records:
         timestamps += [t for t in (work_order.reported_at, work_order.completed_at) if t is not None]
@@ -48,6 +57,7 @@ def load_dataset(folder: Path | str) -> Dataset:
         work_orders=work_orders.records,
         parts_issues=parts_issues.records,
         sensor_readings=sensor_readings.records,
-        anomalies=[anomaly for result in results for anomaly in result.anomalies],
+        anomalies=[anomaly for result in results for anomaly in result.anomalies]
+        + unknown_work_orders,
         data_observed_until=max(timestamps),
     )

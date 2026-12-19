@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from datetime import timedelta
 from pathlib import Path
 
-from mro_completeness.connectors.csv_reading import RowParser, duplicate_id_anomalies, read_csv
+from mro_completeness.connectors.csv_reading import (
+    RowParser,
+    duplicate_id_anomalies,
+    read_csv,
+    time_zone_anomalies,
+)
 from mro_completeness.model import (
     ANOMALY_COMPLETED_BEFORE_REPORTED,
+    ANOMALY_LIKELY_DOUBLE_ENTRY,
+    ANOMALY_MISSING_WORK_TYPE,
     ANOMALY_ROW_SKIPPED,
     WORK_TYPES,
     Anomaly,
@@ -19,6 +28,27 @@ COLUMNS = (
     "failure_mode", "technician", "labor_hours",
 )
 
+# Judgment calls, not researched figures.
+MAX_LABOR_HOURS = 200.0
+DOUBLE_ENTRY_WINDOW = timedelta(hours=2)
+
+
+def likely_double_entries(work_orders: list[WorkOrder]) -> Iterator[Anomaly]:
+    """Different IDs with the same asset text, work type and symptom text, reported close together."""
+    latest: dict[tuple[str, str | None, str], WorkOrder] = {}
+    timed = [w for w in work_orders if w.reported_at and w.asset_ref and w.symptom_text]
+    for work_order in sorted(timed, key=lambda w: (w.reported_at, w.work_order_id)):
+        key = (work_order.asset_ref, work_order.work_type, work_order.symptom_text)
+        earlier = latest.get(key)
+        if earlier is not None and earlier.work_order_id == work_order.work_order_id:
+            continue  # a repeated ID is reported as duplicate_id
+        latest[key] = work_order
+        if earlier and work_order.reported_at - earlier.reported_at <= DOUBLE_ENTRY_WINDOW:
+            yield Anomaly(
+                WorkOrdersConnector.source_name, work_order.work_order_id, ANOMALY_LIKELY_DOUBLE_ENTRY,
+                f"looks like the same job as {earlier.work_order_id}: same asset and symptom text, "
+                f"reported {earlier.reported_at.isoformat()} and {work_order.reported_at.isoformat()}")
+
 
 class WorkOrdersConnector:
     source_name = "work_orders"
@@ -27,6 +57,7 @@ class WorkOrdersConnector:
     def load(self, folder: Path) -> LoadResult:
         rows, anomalies = read_csv(folder / self.file_name, self.source_name, COLUMNS)
         records: list[WorkOrder] = []
+        zoned_times = 0
         for row in rows:
             parser = RowParser(self.source_name, row, record_id=None)
             work_order_id = parser.as_text("work_order_id")
@@ -46,9 +77,13 @@ class WorkOrdersConnector:
                 symptom_text=parser.as_text("symptom_text"),
                 failure_mode=parser.as_text("failure_mode"),
                 technician=parser.as_text("technician"),
-                labor_hours=parser.as_float("labor_hours"),
+                labor_hours=parser.as_float_between("labor_hours", above=0, at_most=MAX_LABOR_HOURS),
             )
+            if parser.raw("work_type") is None:
+                parser.flag(ANOMALY_MISSING_WORK_TYPE, "work_type",
+                            "is empty, so we can't tell whether this was a failure; not counted as an event")
             anomalies.extend(parser.anomalies)
+            zoned_times += parser.zoned_times
             if (
                 work_order.reported_at is not None
                 and work_order.completed_at is not None
@@ -66,4 +101,6 @@ class WorkOrdersConnector:
         anomalies.extend(
             duplicate_id_anomalies(self.source_name, records, lambda w: w.work_order_id)
         )
+        anomalies.extend(likely_double_entries(records))
+        anomalies.extend(time_zone_anomalies(self.source_name, zoned_times))
         return LoadResult(records=records, anomalies=anomalies)
