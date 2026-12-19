@@ -19,7 +19,7 @@ working around it.
 
 ## 2. The domain: Powder Ridge ski resort (synthetic)
 
-40 assets, about 300 work orders over three seasons (2023-11-01 to 2026-10-31).
+40 assets, about 200 work orders over three seasons (2023-11-01 to 2026-10-31).
 
 | Asset type | IDs | Failure modes |
 | --- | --- | --- |
@@ -150,7 +150,7 @@ covers every work order with that text.
 | `fill_from_records` | cleaning | no value; someone must look up the missing labor hours, technician, completion time or symptom text (e.g. timesheets) | which events are missing it |
 | `check_conflicting_times` | cleaning | no value; someone must check both `reported_at` and `completed_at`, without assuming which is wrong | which events were completed before being reported |
 | `collect_source` | collecting | start collecting a missing source for an asset type (e.g. snowcat sensors) | scenarios blocked |
-| `collect_examples` | collecting | more examples of a rare failure mode | current count vs `min_usable_events` |
+| `collect_examples` | collecting | more examples of a failure mode that has too few usable events for a task, or waiting when open follow-up windows alone would be enough | per blocked task: usable events if fixes are accepted vs `min_usable_events`, what the other events fail, and how many are not yet observable |
 
 **Candidates.** A candidate is one possible value for the thing that is missing or unlinked that passes
 the fix's matching rule: an asset for a free-text `asset_ref`, a work order for an unlinked parts issue,
@@ -226,8 +226,8 @@ never reads it; only tests do, to check each planted gap is found and counted co
 
 | Planted gap | Roughly |
 | --- | --- |
-| Free-text `asset_ref` | 15% of work orders, a few recurring variants per asset |
-| Missing `failure_mode`, symptom text has a matching keyword | 10% |
+| Free-text `asset_ref` | 30% of work orders, a few recurring variants per asset |
+| Missing `failure_mode`, symptom text has a matching keyword | 20% |
 | Parts issue with empty `work_order_id` | 12% |
 | Missing `labor_hours` or `technician` | 8% |
 | No sensor data for snowcats at all | missing source |

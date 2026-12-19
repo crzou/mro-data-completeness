@@ -7,616 +7,662 @@
   },
   "counts": {
     "assets": 40,
-    "work_order_rows": 290,
-    "work_orders": 289,
-    "corrective_work_orders": 218,
-    "preventive_work_orders": 71,
-    "parts_issues": 325,
+    "work_order_rows": 212,
+    "work_orders": 211,
+    "corrective_work_orders": 122,
+    "preventive_work_orders": 89,
+    "parts_issues": 207,
     "sensor_readings": 68348,
-    "free_text_asset_ref": 43,
-    "missing_failure_mode": 22,
-    "missing_labor_or_technician": 17,
-    "unlinked_parts_issue": 39,
+    "free_text_asset_ref": 63,
+    "missing_failure_mode": 24,
+    "missing_labor_or_technician": 10,
+    "unlinked_parts_issue": 25,
     "anomalies": 7
   },
   "free_text_asset_ref": [
     {
-      "work_order_id": "WO-10001",
-      "asset_ref": "SG8",
-      "true_asset_id": "SG-08",
+      "work_order_id": "WO-10002",
+      "asset_ref": "groomer 1",
+      "true_asset_id": "SC-01",
       "kind": "variant"
     },
     {
       "work_order_id": "WO-10006",
-      "asset_ref": "Cat 5",
-      "true_asset_id": "SC-05",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10035",
-      "asset_ref": "snow gun 1",
-      "true_asset_id": "SG-01",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10041",
-      "asset_ref": "SG2",
-      "true_asset_id": "SG-02",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10042",
-      "asset_ref": "chair 2",
-      "true_asset_id": "CL-02",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10047",
-      "asset_ref": "5",
-      "true_asset_id": "SG-05",
-      "kind": "bare_number"
-    },
-    {
-      "work_order_id": "WO-10065",
-      "asset_ref": "SC8",
-      "true_asset_id": "SC-08",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10089",
-      "asset_ref": "Fox Run Triple",
-      "true_asset_id": "CL-03",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10093",
-      "asset_ref": "chair 2",
-      "true_asset_id": "CL-02",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10107",
-      "asset_ref": "snow gun 4",
-      "true_asset_id": "SG-04",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10111",
       "asset_ref": "Gun #23",
       "true_asset_id": "SG-23",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10113",
-      "asset_ref": "Gun #22",
-      "true_asset_id": "SG-22",
+      "work_order_id": "WO-10007",
+      "asset_ref": "gun 21",
+      "true_asset_id": "SG-21",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10114",
-      "asset_ref": "SC3",
-      "true_asset_id": "SC-03",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10122",
-      "asset_ref": "gun 24",
-      "true_asset_id": "SG-24",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10127",
-      "asset_ref": "same as last time",
-      "true_asset_id": "SG-06",
-      "kind": "no_match"
-    },
-    {
-      "work_order_id": "WO-10128",
-      "asset_ref": "Gun #26",
-      "true_asset_id": "SG-26",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10137",
-      "asset_ref": "SG6",
+      "work_order_id": "WO-10008",
+      "asset_ref": "gun 6",
       "true_asset_id": "SG-06",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10141",
-      "asset_ref": "see notes",
-      "true_asset_id": "CL-05",
-      "kind": "no_match"
-    },
-    {
-      "work_order_id": "WO-10146",
-      "asset_ref": "cat #4",
-      "true_asset_id": "SC-04",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10148",
-      "asset_ref": "snow gun 11",
-      "true_asset_id": "SG-11",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10153",
-      "asset_ref": "Gun #26",
-      "true_asset_id": "SG-26",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10156",
+      "work_order_id": "WO-10009",
       "asset_ref": "SG23",
       "true_asset_id": "SG-23",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10161",
-      "asset_ref": "SG21",
-      "true_asset_id": "SG-21",
+      "work_order_id": "WO-10012",
+      "asset_ref": "chair 2",
+      "true_asset_id": "CL-02",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10166",
-      "asset_ref": "Cat 6",
+      "work_order_id": "WO-10013",
+      "asset_ref": "gun 6",
+      "true_asset_id": "SG-06",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10026",
+      "asset_ref": "cl 03",
+      "true_asset_id": "CL-03",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10027",
+      "asset_ref": "SC6",
       "true_asset_id": "SC-06",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10171",
-      "asset_ref": "chair 5",
-      "true_asset_id": "CL-05",
-      "kind": "variant"
+      "work_order_id": "WO-10028",
+      "asset_ref": "4",
+      "true_asset_id": "SC-04",
+      "kind": "bare_number"
     },
     {
-      "work_order_id": "WO-10195",
-      "asset_ref": "SG25",
-      "true_asset_id": "SG-25",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10196",
-      "asset_ref": "cat #3",
-      "true_asset_id": "SC-03",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10201",
-      "asset_ref": "Gun #20",
-      "true_asset_id": "SG-20",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10202",
-      "asset_ref": "gun 14",
-      "true_asset_id": "SG-14",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10203",
-      "asset_ref": "Gun #5",
-      "true_asset_id": "SG-05",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10216",
-      "asset_ref": "Gun #15",
-      "true_asset_id": "SG-15",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10220",
-      "asset_ref": "unknown",
+      "work_order_id": "WO-10029",
+      "asset_ref": "snow gun 16",
       "true_asset_id": "SG-16",
-      "kind": "no_match"
-    },
-    {
-      "work_order_id": "WO-10223",
-      "asset_ref": "chair 4",
-      "true_asset_id": "CL-04",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10229",
-      "asset_ref": "SC8",
-      "true_asset_id": "SC-08",
-      "kind": "variant"
-    },
-    {
-      "work_order_id": "WO-10230",
+      "work_order_id": "WO-10030",
       "asset_ref": "SG20",
       "true_asset_id": "SG-20",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10246",
-      "asset_ref": "SC8",
-      "true_asset_id": "SC-08",
+      "work_order_id": "WO-10033",
+      "asset_ref": "gun 22",
+      "true_asset_id": "SG-22",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10247",
-      "asset_ref": "4",
-      "true_asset_id": "SG-04",
+      "work_order_id": "WO-10036",
+      "asset_ref": "gun 22",
+      "true_asset_id": "SG-22",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10044",
+      "asset_ref": "5",
+      "true_asset_id": "CL-05",
       "kind": "bare_number"
     },
     {
-      "work_order_id": "WO-10255",
-      "asset_ref": "SC3",
-      "true_asset_id": "SC-03",
+      "work_order_id": "WO-10045",
+      "asset_ref": "Cat 1",
+      "true_asset_id": "SC-01",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10257",
-      "asset_ref": "snow gun 11",
-      "true_asset_id": "SG-11",
+      "work_order_id": "WO-10046",
+      "asset_ref": "Base Camp Quad",
+      "true_asset_id": "CL-01",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10266",
+      "work_order_id": "WO-10051",
+      "asset_ref": "chair 5",
+      "true_asset_id": "CL-05",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10052",
+      "asset_ref": "Snowcat 2",
+      "true_asset_id": "SC-02",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10056",
+      "asset_ref": "same as last time",
+      "true_asset_id": "CL-06",
+      "kind": "no_match"
+    },
+    {
+      "work_order_id": "WO-10064",
+      "asset_ref": "SG25",
+      "true_asset_id": "SG-25",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10066",
+      "asset_ref": "SG18",
+      "true_asset_id": "SG-18",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10072",
+      "asset_ref": "snow gun 19",
+      "true_asset_id": "SG-19",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10077",
+      "asset_ref": "gun 13",
+      "true_asset_id": "SG-13",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10079",
+      "asset_ref": "SG25",
+      "true_asset_id": "SG-25",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10082",
+      "asset_ref": "Gun #7",
+      "true_asset_id": "SG-07",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10083",
+      "asset_ref": "see notes",
+      "true_asset_id": "SG-15",
+      "kind": "no_match"
+    },
+    {
+      "work_order_id": "WO-10084",
+      "asset_ref": "cl 02",
+      "true_asset_id": "CL-02",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10085",
+      "asset_ref": "snow gun 25",
+      "true_asset_id": "SG-25",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10088",
+      "asset_ref": "snow gun 14",
+      "true_asset_id": "SG-14",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10092",
+      "asset_ref": "SG23",
+      "true_asset_id": "SG-23",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10094",
+      "asset_ref": "snow gun 9",
+      "true_asset_id": "SG-09",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10097",
       "asset_ref": "1",
       "true_asset_id": "CL-01",
       "kind": "bare_number"
     },
     {
-      "work_order_id": "WO-10280",
-      "asset_ref": "chair 4",
-      "true_asset_id": "CL-04",
+      "work_order_id": "WO-10098",
+      "asset_ref": "gun 26",
+      "true_asset_id": "SG-26",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10282",
-      "asset_ref": "cl 01",
+      "work_order_id": "WO-10101",
+      "asset_ref": "unknown",
+      "true_asset_id": "SC-08",
+      "kind": "no_match"
+    },
+    {
+      "work_order_id": "WO-10108",
+      "asset_ref": "SC3",
+      "true_asset_id": "SC-03",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10110",
+      "asset_ref": "Snowcat 7",
+      "true_asset_id": "SC-07",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10112",
+      "asset_ref": "Gun #10",
+      "true_asset_id": "SG-10",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10117",
+      "asset_ref": "gun 24",
+      "true_asset_id": "SG-24",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10120",
+      "asset_ref": "groomer 8",
+      "true_asset_id": "SC-08",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10122",
+      "asset_ref": "gun 2",
+      "true_asset_id": "SG-02",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10123",
+      "asset_ref": "Gun #15",
+      "true_asset_id": "SG-15",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10127",
+      "asset_ref": "groomer 1",
+      "true_asset_id": "SC-01",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10128",
+      "asset_ref": "Snowcat 7",
+      "true_asset_id": "SC-07",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10132",
+      "asset_ref": "gun 14",
+      "true_asset_id": "SG-14",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10139",
+      "asset_ref": "gun 15",
+      "true_asset_id": "SG-15",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10143",
+      "asset_ref": "gun 17",
+      "true_asset_id": "SG-17",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10146",
+      "asset_ref": "SG24",
+      "true_asset_id": "SG-24",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10150",
+      "asset_ref": "cat #4",
+      "true_asset_id": "SC-04",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10152",
+      "asset_ref": "Lift 6",
+      "true_asset_id": "CL-06",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10158",
+      "asset_ref": "Gun #20",
+      "true_asset_id": "SG-20",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10160",
+      "asset_ref": "snow gun 10",
+      "true_asset_id": "SG-10",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10162",
+      "asset_ref": "Base Camp Quad",
       "true_asset_id": "CL-01",
       "kind": "variant"
     },
     {
-      "work_order_id": "WO-10289",
-      "asset_ref": "gun 22",
-      "true_asset_id": "SG-22",
+      "work_order_id": "WO-10170",
+      "asset_ref": "Snowcat 4",
+      "true_asset_id": "SC-04",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10176",
+      "asset_ref": "Cat 7",
+      "true_asset_id": "SC-07",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10185",
+      "asset_ref": "SG23",
+      "true_asset_id": "SG-23",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10188",
+      "asset_ref": "Gun #10",
+      "true_asset_id": "SG-10",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10193",
+      "asset_ref": "cat #5",
+      "true_asset_id": "SC-05",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10194",
+      "asset_ref": "gun 13",
+      "true_asset_id": "SG-13",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10196",
+      "asset_ref": "Gun #19",
+      "true_asset_id": "SG-19",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10203",
+      "asset_ref": "chair 2",
+      "true_asset_id": "CL-02",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10204",
+      "asset_ref": "SG20",
+      "true_asset_id": "SG-20",
+      "kind": "variant"
+    },
+    {
+      "work_order_id": "WO-10206",
+      "asset_ref": "CL4",
+      "true_asset_id": "CL-04",
       "kind": "variant"
     }
   ],
   "missing_failure_mode": [
     {
-      "work_order_id": "WO-10064",
+      "work_order_id": "WO-10100",
       "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Leak at tiller hose fitting, oil on snow"
+      "symptom_text": "Hydraulic pressure dropping, reservoir low"
     },
     {
-      "work_order_id": "WO-10123",
-      "true_failure_mode": "valve_freeze",
-      "symptom_text": "Drain valve froze, gun will not start"
+      "work_order_id": "WO-10206",
+      "true_failure_mode": "brake_fault",
+      "symptom_text": "Brake fault alarm on drive panel, lift stopped 20 min"
     },
     {
-      "work_order_id": "WO-10061",
+      "work_order_id": "WO-10165",
+      "true_failure_mode": "hose_burst",
+      "symptom_text": "Burst hose at hydrant connection"
+    },
+    {
+      "work_order_id": "WO-10170",
       "true_failure_mode": "engine_overheat",
       "symptom_text": "Radiator packed with snow, overheat alarm"
     },
     {
-      "work_order_id": "WO-10124",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Hydraulic oil leaking from blade cylinder"
+      "work_order_id": "WO-10143",
+      "true_failure_mode": "valve_freeze",
+      "symptom_text": "Drain valve froze, gun will not start"
     },
     {
-      "work_order_id": "WO-10027",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Hydraulic pressure dropping, reservoir low"
+      "work_order_id": "WO-10011",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Several nozzles plugged with sediment"
     },
     {
-      "work_order_id": "WO-10059",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Hydraulic pressure dropping, reservoir low"
+      "work_order_id": "WO-10164",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Nozzles clogged, poor spray pattern"
     },
     {
-      "work_order_id": "WO-10231",
+      "work_order_id": "WO-10018",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Nozzles clogged, poor spray pattern"
+    },
+    {
+      "work_order_id": "WO-10156",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Several nozzles plugged with sediment"
+    },
+    {
+      "work_order_id": "WO-10166",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Several nozzles plugged with sediment"
+    },
+    {
+      "work_order_id": "WO-10012",
       "true_failure_mode": "brake_fault",
-      "symptom_text": "Stopping distance over limit on morning check"
+      "symptom_text": "Rollback of about 1 m on restart after e-stop"
     },
     {
-      "work_order_id": "WO-10265",
-      "true_failure_mode": "gearbox_wear",
-      "symptom_text": "Grinding gear noise at full speed"
-    },
-    {
-      "work_order_id": "WO-10006",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Hydraulic pressure dropping, reservoir low"
-    },
-    {
-      "work_order_id": "WO-10250",
-      "true_failure_mode": "nozzle_clog",
-      "symptom_text": "Nozzles clogged, poor spray pattern"
-    },
-    {
-      "work_order_id": "WO-10029",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Hydraulic pressure dropping, reservoir low"
-    },
-    {
-      "work_order_id": "WO-10252",
-      "true_failure_mode": "hose_burst",
-      "symptom_text": "Supply hose burst at hydrant"
-    },
-    {
-      "work_order_id": "WO-10232",
-      "true_failure_mode": "nozzle_clog",
-      "symptom_text": "Nozzles clogged, poor spray pattern"
-    },
-    {
-      "work_order_id": "WO-10235",
-      "true_failure_mode": "drive_motor_fault",
-      "symptom_text": "Drive trip on overcurrent during morning start"
-    },
-    {
-      "work_order_id": "WO-10170",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Hydraulic pressure dropping, reservoir low"
-    },
-    {
-      "work_order_id": "WO-10149",
-      "true_failure_mode": "nozzle_clog",
-      "symptom_text": "Nozzles clogged, poor spray pattern"
-    },
-    {
-      "work_order_id": "WO-10133",
-      "true_failure_mode": "nozzle_clog",
-      "symptom_text": "Several nozzles plugged with sediment"
-    },
-    {
-      "work_order_id": "WO-10145",
-      "true_failure_mode": "hydraulic_leak",
-      "symptom_text": "Leak at tiller hose fitting, oil on snow"
-    },
-    {
-      "work_order_id": "WO-10202",
-      "true_failure_mode": "nozzle_clog",
-      "symptom_text": "Several nozzles plugged with sediment"
-    },
-    {
-      "work_order_id": "WO-10135",
+      "work_order_id": "WO-10026",
       "true_failure_mode": "bullwheel_bearing",
       "symptom_text": "Bullwheel bearing running hot"
     },
     {
-      "work_order_id": "WO-10056",
+      "work_order_id": "WO-10001",
+      "true_failure_mode": "valve_freeze",
+      "symptom_text": "Valve will not open, iced up"
+    },
+    {
+      "work_order_id": "WO-10024",
+      "true_failure_mode": "gearbox_wear",
+      "symptom_text": "Gearbox whining under load"
+    },
+    {
+      "work_order_id": "WO-10174",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Several nozzles plugged with sediment"
+    },
+    {
+      "work_order_id": "WO-10073",
+      "true_failure_mode": "valve_freeze",
+      "symptom_text": "Water valve frozen shut overnight"
+    },
+    {
+      "work_order_id": "WO-10093",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Uneven spray pattern, wet snow"
+    },
+    {
+      "work_order_id": "WO-10006",
       "true_failure_mode": "hose_burst",
       "symptom_text": "Hose split at coupling, water spraying"
     },
     {
-      "work_order_id": "WO-10156",
+      "work_order_id": "WO-10101",
+      "true_failure_mode": "track_damage",
+      "symptom_text": "Missing cleat on right track"
+    },
+    {
+      "work_order_id": "WO-10151",
+      "true_failure_mode": "valve_freeze",
+      "symptom_text": "Water valve frozen shut overnight"
+    },
+    {
+      "work_order_id": "WO-10074",
+      "true_failure_mode": "nozzle_clog",
+      "symptom_text": "Nozzles clogged, poor spray pattern"
+    },
+    {
+      "work_order_id": "WO-10158",
       "true_failure_mode": "hose_burst",
-      "symptom_text": "Burst hose at hydrant connection"
+      "symptom_text": "Supply hose burst at hydrant"
+    },
+    {
+      "work_order_id": "WO-10104",
+      "true_failure_mode": "hydraulic_leak",
+      "symptom_text": "Leak at tiller hose fitting, oil on snow"
+    },
+    {
+      "work_order_id": "WO-10106",
+      "true_failure_mode": "brake_fault",
+      "symptom_text": "Service brake slow to engage on daily stop test"
     }
   ],
   "missing_labor_or_technician": [
     {
-      "work_order_id": "WO-10285",
+      "work_order_id": "WO-10178",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10089",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10106",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10018",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10157",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10109",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10084",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10082",
+      "missing": "technician"
+    },
+    {
+      "work_order_id": "WO-10173",
       "missing": "labor_hours"
     },
     {
-      "work_order_id": "WO-10147",
+      "work_order_id": "WO-10026",
       "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10126",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10051",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10007",
-      "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10205",
-      "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10200",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10024",
-      "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10048",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10112",
-      "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10041",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10144",
-      "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10091",
-      "missing": "labor_hours"
-    },
-    {
-      "work_order_id": "WO-10121",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10127",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10111",
-      "missing": "technician"
-    },
-    {
-      "work_order_id": "WO-10058",
-      "missing": "technician"
     }
   ],
   "unlinked_parts_issue": [
     {
-      "issue_id": "PI-50073",
-      "true_work_order_id": "WO-10050"
-    },
-    {
-      "issue_id": "PI-50230",
-      "true_work_order_id": "WO-10198"
-    },
-    {
-      "issue_id": "PI-50245",
-      "true_work_order_id": "WO-10210"
-    },
-    {
-      "issue_id": "PI-50271",
-      "true_work_order_id": "WO-10232"
-    },
-    {
-      "issue_id": "PI-50219",
-      "true_work_order_id": "WO-10184"
-    },
-    {
-      "issue_id": "PI-50189",
-      "true_work_order_id": "WO-10159"
-    },
-    {
-      "issue_id": "PI-50053",
-      "true_work_order_id": "WO-10037"
-    },
-    {
-      "issue_id": "PI-50127",
-      "true_work_order_id": "WO-10110"
-    },
-    {
-      "issue_id": "PI-50035",
-      "true_work_order_id": "WO-10021"
-    },
-    {
-      "issue_id": "PI-50087",
-      "true_work_order_id": "WO-10060"
-    },
-    {
-      "issue_id": "PI-50286",
-      "true_work_order_id": "WO-10247"
-    },
-    {
-      "issue_id": "PI-50300",
-      "true_work_order_id": "WO-10263"
-    },
-    {
-      "issue_id": "PI-50005",
-      "true_work_order_id": "WO-10004"
-    },
-    {
-      "issue_id": "PI-50274",
-      "true_work_order_id": "WO-10235"
-    },
-    {
-      "issue_id": "PI-50225",
-      "true_work_order_id": "WO-10189"
-    },
-    {
-      "issue_id": "PI-50240",
-      "true_work_order_id": "WO-10204"
-    },
-    {
-      "issue_id": "PI-50255",
-      "true_work_order_id": "WO-10218"
-    },
-    {
-      "issue_id": "PI-50045",
-      "true_work_order_id": "WO-10030"
-    },
-    {
-      "issue_id": "PI-50011",
-      "true_work_order_id": "WO-10007"
-    },
-    {
-      "issue_id": "PI-50210",
-      "true_work_order_id": "WO-10173"
-    },
-    {
-      "issue_id": "PI-50101",
-      "true_work_order_id": "WO-10079"
-    },
-    {
-      "issue_id": "PI-50282",
-      "true_work_order_id": "WO-10242"
-    },
-    {
-      "issue_id": "PI-50013",
-      "true_work_order_id": "WO-10008"
-    },
-    {
-      "issue_id": "PI-50174",
-      "true_work_order_id": "WO-10145"
-    },
-    {
-      "issue_id": "PI-50002",
-      "true_work_order_id": "WO-10001"
-    },
-    {
-      "issue_id": "PI-50054",
-      "true_work_order_id": "WO-10038"
-    },
-    {
-      "issue_id": "PI-50039",
+      "issue_id": "PI-50030",
       "true_work_order_id": "WO-10023"
     },
     {
-      "issue_id": "PI-50104",
-      "true_work_order_id": "WO-10085"
-    },
-    {
-      "issue_id": "PI-50270",
-      "true_work_order_id": "WO-10232"
-    },
-    {
-      "issue_id": "PI-50261",
-      "true_work_order_id": "WO-10224"
-    },
-    {
-      "issue_id": "PI-50241",
+      "issue_id": "PI-50206",
       "true_work_order_id": "WO-10208"
     },
     {
-      "issue_id": "PI-50059",
-      "true_work_order_id": "WO-10040"
+      "issue_id": "PI-50130",
+      "true_work_order_id": "WO-10140"
     },
     {
-      "issue_id": "PI-50067",
-      "true_work_order_id": "WO-10047"
+      "issue_id": "PI-50170",
+      "true_work_order_id": "WO-10168"
     },
     {
-      "issue_id": "PI-50238",
-      "true_work_order_id": "WO-10203"
+      "issue_id": "PI-50156",
+      "true_work_order_id": "WO-10159"
     },
     {
-      "issue_id": "PI-50192",
-      "true_work_order_id": "WO-10162"
+      "issue_id": "PI-50101",
+      "true_work_order_id": "WO-10103"
     },
     {
-      "issue_id": "PI-50178",
-      "true_work_order_id": "WO-10151"
+      "issue_id": "PI-50104",
+      "true_work_order_id": "WO-10106"
     },
     {
-      "issue_id": "PI-50252",
-      "true_work_order_id": "WO-10216"
+      "issue_id": "PI-50022",
+      "true_work_order_id": "WO-10017"
     },
     {
-      "issue_id": "PI-50179",
-      "true_work_order_id": "WO-10151"
+      "issue_id": "PI-50026",
+      "true_work_order_id": "WO-10020"
     },
     {
-      "issue_id": "PI-50042",
-      "true_work_order_id": "WO-10027"
+      "issue_id": "PI-50054",
+      "true_work_order_id": "WO-10056"
+    },
+    {
+      "issue_id": "PI-50038",
+      "true_work_order_id": "WO-10032"
+    },
+    {
+      "issue_id": "PI-50193",
+      "true_work_order_id": "WO-10194"
+    },
+    {
+      "issue_id": "PI-50020",
+      "true_work_order_id": "WO-10016"
+    },
+    {
+      "issue_id": "PI-50176",
+      "true_work_order_id": "WO-10174"
+    },
+    {
+      "issue_id": "PI-50163",
+      "true_work_order_id": "WO-10165"
+    },
+    {
+      "issue_id": "PI-50119",
+      "true_work_order_id": "WO-10118"
+    },
+    {
+      "issue_id": "PI-50131",
+      "true_work_order_id": "WO-10143"
+    },
+    {
+      "issue_id": "PI-50158",
+      "true_work_order_id": "WO-10160"
+    },
+    {
+      "issue_id": "PI-50064",
+      "true_work_order_id": "WO-10074"
+    },
+    {
+      "issue_id": "PI-50153",
+      "true_work_order_id": "WO-10157"
+    },
+    {
+      "issue_id": "PI-50196",
+      "true_work_order_id": "WO-10198"
+    },
+    {
+      "issue_id": "PI-50001",
+      "true_work_order_id": "WO-10001"
+    },
+    {
+      "issue_id": "PI-50047",
+      "true_work_order_id": "WO-10048"
+    },
+    {
+      "issue_id": "PI-50162",
+      "true_work_order_id": "WO-10164"
+    },
+    {
+      "issue_id": "PI-50041",
+      "true_work_order_id": "WO-10043"
     }
   ],
   "missing_source": [
@@ -639,70 +685,67 @@
     {
       "asset_type": "chairlift",
       "failure_mode": "haul_rope_wear",
-      "events": 3
+      "events": 2
     },
     {
       "asset_type": "snowcat",
       "failure_mode": "track_damage",
-      "events": 2
+      "events": 1
     }
   ],
   "anomalies": [
     {
       "kind": "completed_before_reported",
       "source": "work_orders",
-      "record_id": "WO-10219",
+      "record_id": "WO-10025",
       "wrong_field": "completed_at",
-      "true_value": "2026-01-08T03:25"
+      "true_value": "2024-04-02T00:05"
     },
     {
       "kind": "completed_before_reported",
       "source": "work_orders",
-      "record_id": "WO-10142",
+      "record_id": "WO-10043",
       "wrong_field": "completed_at",
-      "true_value": "2025-02-02T17:55"
+      "true_value": "2024-07-14T16:20"
     },
     {
       "kind": "duplicate_id",
       "source": "work_orders",
-      "record_id": "WO-10139"
+      "record_id": "WO-10169"
     },
     {
       "kind": "unparseable_value",
       "source": "work_orders",
-      "record_id": "WO-10130",
+      "record_id": "WO-10105",
       "field": "reported_at",
-      "written": "01/01/2025 23:00"
+      "written": "25/03/2025 21:50"
     },
     {
       "kind": "unparseable_value",
       "source": "work_orders",
-      "record_id": "WO-10254",
+      "record_id": "WO-10161",
       "field": "labor_hours",
-      "written": "12h48"
+      "written": "3h48"
     },
     {
       "kind": "completed_before_reported",
       "source": "work_orders",
-      "record_id": "WO-10012",
+      "record_id": "WO-10058",
       "wrong_field": "reported_at",
-      "true_value": "2023-12-12T10:40"
+      "true_value": "2024-09-06T10:05"
     },
     {
       "kind": "completed_before_reported",
       "source": "work_orders",
-      "record_id": "WO-10046",
+      "record_id": "WO-10055",
       "wrong_field": "reported_at",
-      "true_value": "2024-02-14T18:10"
+      "true_value": "2024-08-23T14:40"
     }
   ],
   "recent_corrective_events": [
-    "WO-10270",
-    "WO-10275",
-    "WO-10278",
-    "WO-10280",
-    "WO-10282",
-    "WO-10285",
-    "WO-10286"
+    "WO-10199",
+    "WO-10203",
+    "WO-10206",
+    "WO-10207"
   ]
 }

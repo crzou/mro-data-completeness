@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,15 @@ class Assessed:
 
     def fixes_covering(self, kind: str, work_order_id: str) -> list[Fix]:
         return [f for f in self.fixes(kind) if work_order_id in f.affected_work_orders]
+
+    def no_recorded_time_is_near_the_part(self, gap: dict) -> bool:
+        """The true work order's reported_at is unreadable and its completed_at is over 24 h from the issue."""
+        [issue] = [p for p in self.dataset.parts_issues if p.issue_id == gap["issue_id"]]
+        work_order = next(w for w in self.dataset.work_orders
+                          if w.work_order_id == gap["true_work_order_id"])
+        return work_order.reported_at is None and (
+            work_order.completed_at is None
+            or abs(work_order.completed_at - issue.issued_at) > timedelta(hours=24))
 
     def scenario(self, task: str, asset_type: str, failure_mode: str):
         [result] = [s for s in self.assessment.scenarios
@@ -144,6 +154,8 @@ def test_every_planted_missing_failure_mode_gets_an_infer_fix_offering_the_true_
 
 def test_every_planted_unlinked_parts_issue_gets_a_link_fix_offering_the_true_work_order(data):
     for gap in data.planted["unlinked_parts_issue"]:
+        if data.no_recorded_time_is_near_the_part(gap):
+            continue  # the next test
         matching = [f for f in data.fixes(LINK_PARTS_ISSUE)
                     if gap["issue_id"] in f.title]
         assert len(matching) == 1, (data, gap, [f.title for f in matching])
@@ -152,6 +164,16 @@ def test_every_planted_unlinked_parts_issue_gets_a_link_fix_offering_the_true_wo
         assert gap["true_work_order_id"] in values, (data, gap, fix.title)
         if not fix.ambiguous:
             assert values == [gap["true_work_order_id"]], (data, gap, fix.title)
+
+
+def test_a_part_whose_true_work_order_has_no_readable_time_near_it_is_still_reported(data):
+    # The planted unreadable reported_at on a long repair: nothing recorded ties the part to it.
+    for gap in data.planted["unlinked_parts_issue"]:
+        if data.no_recorded_time_is_near_the_part(gap):
+            fixes = [f for f in data.fixes(LINK_PARTS_ISSUE) if gap["issue_id"] in f.title]
+            unmatched = [raw for kind, raw, _ in data.assessment.unmatched
+                         if kind == LINK_PARTS_ISSUE and gap["issue_id"] in raw]
+            assert len(fixes) + len(unmatched) == 1, (data, gap)
 
 
 def test_every_planted_missing_labor_or_technician_gets_a_fill_from_records_fix(data):
@@ -206,10 +228,21 @@ def test_rare_failure_modes_are_needs_new_data_for_every_task_and_get_a_collect_
         [item] = [c for c in data.assessment.collecting
                   if c.kind == COLLECT_EXAMPLES and gap["failure_mode"] in c.title]
         assert sorted(item.scenarios_blocked) == sorted(keys), (data, item)
-        # Events still unplaced after the suggested fixes (say, an asset ref that matches nothing)
-        # are not counted, so the count can be below the number planted.
-        counted = int(re.search(rf"(\d+) of {MIN} needed", item.title).group(1))
-        assert counted <= gap["events"] < MIN, (data, item.title)
+
+def test_every_needs_new_data_scenario_is_in_a_collecting_item_and_no_other_scenario_is(data):
+    blocked = {key for item in data.assessment.collecting for key in item.scenarios_blocked}
+    needs_new_data = {(s.task, s.asset_type, s.failure_mode) for s in data.assessment.scenarios
+                      if s.status == STATUS_NEEDS_NEW_DATA}
+    assert blocked == needs_new_data, (data, blocked ^ needs_new_data)
+
+
+def test_collect_examples_titles_give_the_usable_count_of_every_scenario_they_block(data):
+    for item in data.assessment.collecting:
+        if item.kind != COLLECT_EXAMPLES:
+            continue
+        stated = {task: int(count) for count, task in re.findall(rf"(\d+) of {MIN}(?: usable)? for (\w+)", item.title)}
+        assert stated == {key[0]: data.scenario(*key).usable_if_fixed for key in item.scenarios_blocked}, (
+            data, item.title)
 
 
 def test_collecting_items_are_ranked_by_the_number_of_scenarios_they_block(data):
