@@ -10,7 +10,7 @@ WO-10008,SG-14,corrective,2023-12-06T04:25,2023-12-06T07:30,"Hose split at coupl
 WO-10009,SG-12,corrective,2023-12-08T10:15,2023-12-08T15:35,"Valve will not open, iced up",valve_freeze,J. Lindqvist,5.2
 WO-10010,CL-02,corrective,2023-12-11T08:45,2023-12-12T00:40,"Main motor running hot, VFD fault code",drive_motor_fault,M. Haddad,19.2
 WO-10011,SG-24,corrective,2023-12-11T10:10,2023-12-11T13:55,"Drain valve froze, gun will not start",valve_freeze,M. Haddad,5.1
-WO-10012,SC-02,corrective,2023-12-12T10:40,2023-12-13T09:55,Track belt cut on rocks near summit,track_damage,S. Novak,15.6
+WO-10012,SC-02,corrective,2023-12-13T15:55,2023-12-13T09:55,Track belt cut on rocks near summit,track_damage,S. Novak,15.6
 WO-10013,SC-07,corrective,2023-12-13T14:10,2023-12-13T18:05,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,R. Okafor,3.7
 WO-10014,SC-06,corrective,2023-12-19T06:50,2023-12-19T17:20,Hydraulic oil leaking from blade cylinder,hydraulic_leak,J. Lindqvist,8.3
 WO-10015,SG-24,corrective,2023-12-20T03:30,2023-12-20T04:15,"Nozzles clogged, poor spray pattern",nozzle_clog,A. Moreau,0.5
@@ -44,7 +44,7 @@ WO-10042,chair 2,corrective,2024-02-05T14:10,2024-02-05T23:00,"Brake fault alarm
 WO-10043,SG-16,corrective,2024-02-08T00:50,2024-02-08T02:45,"Uneven spray pattern, wet snow",nozzle_clog,R. Okafor,1.4
 WO-10044,CL-05,corrective,2024-02-08T15:40,2024-02-12T03:55,Haul rope diameter reduced near splice,haul_rope_wear,K. Tanaka,11.2
 WO-10045,SG-03,corrective,2024-02-09T04:25,2024-02-09T06:30,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,3.6
-WO-10046,SG-09,corrective,2024-02-14T18:10,2024-02-14T19:45,Several nozzles plugged with sediment,nozzle_clog,L. Ferreira,2.6
+WO-10046,SG-09,corrective,2024-02-15T15:45,2024-02-14T19:45,Several nozzles plugged with sediment,nozzle_clog,L. Ferreira,2.6
 WO-10047,5,corrective,2024-02-15T12:55,2024-02-15T16:25,Water valve frozen shut overnight,valve_freeze,M. Haddad,2.4
 WO-10048,SG-01,corrective,2024-02-16T16:20,2024-02-16T18:25,"Drain valve froze, gun will not start",valve_freeze,,1.9
 WO-10049,SG-11,corrective,2024-02-22T13:00,2024-02-22T14:00,Several nozzles plugged with sediment,nozzle_clog,T. Brennan,1.7

@@ -17,7 +17,7 @@
     "missing_failure_mode": 22,
     "missing_labor_or_technician": 17,
     "unlinked_parts_issue": 39,
-    "anomalies": 5
+    "anomalies": 7
   },
   "free_text_asset_ref": [
     {
@@ -651,12 +651,16 @@
     {
       "kind": "completed_before_reported",
       "source": "work_orders",
-      "record_id": "WO-10219"
+      "record_id": "WO-10219",
+      "wrong_field": "completed_at",
+      "true_value": "2026-01-08T03:25"
     },
     {
       "kind": "completed_before_reported",
       "source": "work_orders",
-      "record_id": "WO-10142"
+      "record_id": "WO-10142",
+      "wrong_field": "completed_at",
+      "true_value": "2025-02-02T17:55"
     },
     {
       "kind": "duplicate_id",
@@ -676,6 +680,20 @@
       "record_id": "WO-10254",
       "field": "labor_hours",
       "written": "12h48"
+    },
+    {
+      "kind": "completed_before_reported",
+      "source": "work_orders",
+      "record_id": "WO-10012",
+      "wrong_field": "reported_at",
+      "true_value": "2023-12-12T10:40"
+    },
+    {
+      "kind": "completed_before_reported",
+      "source": "work_orders",
+      "record_id": "WO-10046",
+      "wrong_field": "reported_at",
+      "true_value": "2024-02-14T18:10"
     }
   ],
   "recent_corrective_events": [
