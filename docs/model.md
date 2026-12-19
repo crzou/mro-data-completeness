@@ -19,7 +19,7 @@ working around it.
 
 ## 2. The domain: Powder Ridge ski resort (synthetic)
 
-40 assets, about 300 work orders over three seasons (2023-11-01 to 2026-10-31).
+40 assets, about 200 work orders over three seasons (2023-11-01 to 2026-10-31).
 
 | Asset type | IDs | Failure modes |
 | --- | --- | --- |
