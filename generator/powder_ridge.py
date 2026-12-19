@@ -180,8 +180,8 @@ PREVENTIVE_BASE_COUNT = 80
 
 # --- Planted gap rates (section 11) ---------------------------------------------------------
 
-FREE_TEXT_ASSET_REF_SHARE = 0.15  # of all work orders
-MISSING_FAILURE_MODE_SHARE = 0.10  # of corrective work orders
+FREE_TEXT_ASSET_REF_SHARE = 0.30  # of all work orders
+MISSING_FAILURE_MODE_SHARE = 0.20  # of corrective work orders
 MISSING_LABOR_OR_TECHNICIAN_SHARE = 0.08  # of corrective work orders
 UNLINKED_PARTS_ISSUE_SHARE = 0.12  # of parts issues
 BARE_NUMBER_REFS = 3  # free-text refs that are just a number, so several assets match
