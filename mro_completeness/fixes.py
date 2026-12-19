@@ -39,7 +39,14 @@ from mro_completeness.model import (
     WorkOrder,
 )
 from mro_completeness.requirements import REQUIREMENTS, TIMES_TO_CHECK, TaskConfig
-from mro_completeness.scoring import EventOutcome, outcome_of, scenario_keys, usable_contributions
+from mro_completeness.scoring import (
+    EventOutcome,
+    ScenarioCounts,
+    count_scenarios,
+    outcome_of,
+    scenario_keys,
+    usable_contributions,
+)
 
 MAP_ASSET_REF = "map_asset_ref"
 LINK_PARTS_ISSUE = "link_parts_issue"
@@ -630,10 +637,17 @@ def rank_ambiguous(evaluator: Evaluator, proposals: list[Proposal], after_plan: 
 
 def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
                      after_fixes: PlanState, statuses: dict[ScenarioKey, str]) -> list[CollectItem]:
-    """Items no cleaning can fix, ranked by the number of scenarios they block (ties: title)."""
+    """Items no cleaning can fix, ranked by the number of scenarios they block (ties: title).
+
+    Every "Needs new data" scenario is in at least one item. If a source it needs is missing for its
+    asset type, it is in that source's item. If it would be short of usable events even with that source,
+    or no source is missing, it is in the examples item for its asset type and failure mode.
+    """
     needs_new_data = [s for s, status in statuses.items() if status == STATUS_NEEDS_NEW_DATA]
     requirements_of = {t.task_id: set(t.requirement_ids) for t in config.tasks}
     items: list[CollectItem] = []
+    missing_source: dict[str, set[str]] = {asset_type: set() for asset_type in domain.asset_types}
+    """asset_type -> requirements no event can meet, because the source behind them has no records."""
 
     types_with_records = {
         "sensor_readings": {index.assets_by_id[r.asset_id].asset_type
@@ -644,6 +658,7 @@ def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
         for requirement_id, source in SOURCE_FOR_REQUIREMENT.items():
             if asset_type in types_with_records[source]:
                 continue
+            missing_source[asset_type].add(requirement_id)
             blocked = [s for s in needs_new_data
                        if s[1] == asset_type and requirement_id in requirements_of[s[0]]]
             if blocked:
@@ -654,17 +669,55 @@ def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
                     blocked))
 
     minimum = config.settings.min_usable_events
-    events_per_cell = Counter(o.cell for o in after_fixes.outcomes.values() if o.cell is not None)
-    for asset_type, mode in domain.cells():
-        count = events_per_cell[(asset_type, mode)]
-        if count >= minimum:
+    outcomes = list(after_fixes.outcomes.values())
+    counts = count_scenarios(outcomes, config, domain)
+    usable_given_sources: Counter = Counter()
+    """Events per scenario whose only gaps, if any, are sources missing for the asset type."""
+    usable_after_waiting: Counter = Counter()
+    """Events per scenario that lack nothing but the end of their follow-up window."""
+    for outcome in outcomes:
+        if outcome.cell is None:
             continue
-        blocked = [s for s in needs_new_data if s[1:] == (asset_type, mode)]
-        if blocked:
-            items.append(CollectItem(
-                COLLECT_EXAMPLES,
-                f"Collect more examples of {mode} on {asset_type}: {count} of {minimum} needed",
-                f"Even with every suggested fix accepted there are {count} {mode} events on "
-                f"{asset_type}, fewer than the {minimum} needed to train and test the agent on it.",
-                blocked))
+        for task_id, result in outcome.by_task.items():
+            scenario = (task_id, *outcome.cell)
+            if result.not_yet_observable:
+                usable_after_waiting[scenario] += not result.unmet
+            else:
+                usable_given_sources[scenario] += set(result.unmet) <= missing_source[outcome.cell[0]]
+
+    for asset_type, mode in domain.cells():
+        blocked = [s for s in needs_new_data
+                   if s[1:] == (asset_type, mode) and usable_given_sources[s] < minimum]
+        if not blocked:
+            continue
+        waiting_is_enough = all(counts[s].usable + usable_after_waiting[s] >= minimum for s in blocked)
+        action = (f"Wait for recent {mode} repairs on {asset_type} to finish their follow-up"
+                  if waiting_is_enough else f"Collect more examples of {mode} on {asset_type}")
+        usable = ", ".join(f"{counts[s].usable} of {minimum}{' usable' if i == 0 else ''} for {s[0]}"
+                           for i, s in enumerate(blocked))
+        items.append(CollectItem(
+            COLLECT_EXAMPLES, f"{action}: {usable}",
+            f"The agent needs {minimum} usable examples per task to be trained and tested on {mode}. "
+            + " ".join(_shortfall(s[0], counts[s], usable_after_waiting[s], config) for s in blocked)
+            + " These counts assume every suggested fix with a single candidate is accepted.",
+            blocked))
     return sorted(items, key=lambda item: (-len(item.scenarios_blocked), item.title))
+
+
+def _shortfall(task_id: str, counts: ScenarioCounts, usable_after_waiting: int, config: TaskConfig) -> str:
+    """Why one task is short: what its other events fail, and how far waiting alone would get it."""
+    minimum = config.settings.min_usable_events
+    fails = ", ".join(f"{n} fail{'s' if n == 1 else ''} {r}" for r, n in counts.unmet.items() if n)
+    if counts.events_total:
+        text = (f"{task_id}: {counts.usable} of {counts.events_total} "
+                f"event{'' if counts.events_total == 1 else 's'} usable{f' ({fails})' if fails else ''}.")
+    else:
+        text = f"{task_id}: no events to use yet."
+    if usable_after_waiting:
+        total = counts.usable + usable_after_waiting
+        one = usable_after_waiting == 1
+        outcome = "enough without new examples" if total >= minimum else f"still short of {minimum}"
+        text += (f" {usable_after_waiting} more event{' is' if one else 's are'} still inside "
+                 f"{'its' if one else 'their'} {config.settings.follow_up_days}-day follow-up window; waiting "
+                 f"would bring this to {total}, {outcome}.")
+    return text

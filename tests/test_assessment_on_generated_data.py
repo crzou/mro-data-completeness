@@ -228,10 +228,21 @@ def test_rare_failure_modes_are_needs_new_data_for_every_task_and_get_a_collect_
         [item] = [c for c in data.assessment.collecting
                   if c.kind == COLLECT_EXAMPLES and gap["failure_mode"] in c.title]
         assert sorted(item.scenarios_blocked) == sorted(keys), (data, item)
-        # Events still unplaced after the suggested fixes (say, an asset ref that matches nothing)
-        # are not counted, so the count can be below the number planted.
-        counted = int(re.search(rf"(\d+) of {MIN} needed", item.title).group(1))
-        assert counted <= gap["events"] < MIN, (data, item.title)
+
+def test_every_needs_new_data_scenario_is_in_a_collecting_item_and_no_other_scenario_is(data):
+    blocked = {key for item in data.assessment.collecting for key in item.scenarios_blocked}
+    needs_new_data = {(s.task, s.asset_type, s.failure_mode) for s in data.assessment.scenarios
+                      if s.status == STATUS_NEEDS_NEW_DATA}
+    assert blocked == needs_new_data, (data, blocked ^ needs_new_data)
+
+
+def test_collect_examples_titles_give_the_usable_count_of_every_scenario_they_block(data):
+    for item in data.assessment.collecting:
+        if item.kind != COLLECT_EXAMPLES:
+            continue
+        stated = {task: int(count) for count, task in re.findall(rf"(\d+) of {MIN}(?: usable)? for (\w+)", item.title)}
+        assert stated == {key[0]: data.scenario(*key).usable_if_fixed for key in item.scenarios_blocked}, (
+            data, item.title)
 
 
 def test_collecting_items_are_ranked_by_the_number_of_scenarios_they_block(data):

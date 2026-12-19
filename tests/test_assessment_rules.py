@@ -184,6 +184,49 @@ def test_scenarios_with_no_events_are_needs_new_data(tmp_path):
     assert (empty.status, empty.events_total, empty.usable_now) == (STATUS_NEEDS_NEW_DATA, 0, 0)
 
 
+def test_a_task_short_of_usable_events_asks_for_examples_even_when_there_are_enough_events(tmp_path):
+    # Three brake repairs, but only one has a part linked and no unlinked part is left to link.
+    orders = [work_order(f"WO-{n}", "CL-01", "brake_fault", 20 * n) for n in (1, 2, 3)]
+    tasks = tasks_file(tmp_path, PLAN_REPAIR_ONLY + CHECK_FIX_HELD_ONLY, 3)
+    assessment = assess(dataset(orders, [part_for(orders[0], "LFT-1101")]), tasks)
+
+    assert scenario(assessment, "check_fix_held", "chairlift", "brake_fault").status == STATUS_READY
+    [item] = [c for c in assessment.collecting if "brake_fault" in c.title]
+    assert item.scenarios_blocked == [("plan_repair", "chairlift", "brake_fault")]
+    assert item.title == "Collect more examples of brake_fault on chairlift: 1 of 3 usable for plan_repair"
+    assert "plan_repair: 1 of 3 events usable (2 fail parts_linked)." in item.why_it_matters
+
+
+def test_when_waiting_out_the_follow_up_is_enough_the_item_says_to_wait(tmp_path):
+    # Day 360 is five days before the end of the data, so that repair can't be judged yet.
+    orders = [work_order("WO-1", "CL-01", "brake_fault", 1), work_order("WO-2", "CL-01", "brake_fault", 360)]
+    assessment = assess(dataset(orders, []), tasks_file(tmp_path, CHECK_FIX_HELD_ONLY, 2))
+
+    [item] = [c for c in assessment.collecting if "brake_fault" in c.title]
+    assert item.title == ("Wait for recent brake_fault repairs on chairlift to finish their follow-up: "
+                          "1 of 2 usable for check_fix_held")
+    assert "1 more event is still inside its 90-day follow-up window" in item.why_it_matters
+    assert "bring this to 2, enough without new examples" in item.why_it_matters
+
+
+def test_when_waiting_is_not_enough_the_item_asks_for_examples_and_counts_the_waiting_ones(tmp_path):
+    orders = [work_order("WO-1", "CL-01", "brake_fault", 1), work_order("WO-2", "CL-01", "brake_fault", 360)]
+    assessment = assess(dataset(orders, []), tasks_file(tmp_path, CHECK_FIX_HELD_ONLY, 3))
+
+    [item] = [c for c in assessment.collecting if "brake_fault" in c.title]
+    assert item.title == "Collect more examples of brake_fault on chairlift: 1 of 3 usable for check_fix_held"
+    assert "bring this to 2, still short of 3" in item.why_it_matters
+
+
+def test_a_missing_source_is_not_also_blamed_on_too_few_examples(tmp_path):
+    # Two brake repairs that only lack parts, and no chairlift part is recorded anywhere.
+    orders = [work_order(f"WO-{n}", "CL-01", "brake_fault", 20 * n) for n in (1, 2)]
+    assessment = assess(dataset(orders, []), tasks_file(tmp_path, PLAN_REPAIR_ONLY, 2))
+
+    items = [c for c in assessment.collecting if ("plan_repair", "chairlift", "brake_fault") in c.scenarios_blocked]
+    assert [c.kind for c in items] == ["collect_source"]
+
+
 def test_a_duplicated_work_order_id_is_counted_once(tmp_path):
     order = work_order("WO-1", "CL-01", "brake_fault", 1)
     assessment = assess(dataset([order, order], []), tasks_file(tmp_path, CHECK_FIX_HELD_ONLY, 1))
