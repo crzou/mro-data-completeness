@@ -240,7 +240,7 @@ tests/
 data/powder_ridge/       generated, committed so the demo needs no generation step
 ```
 
-Commands (to be confirmed by the sessions):
+Commands:
 - `python -m generator --out data/powder_ridge`
 - `python -m mro_completeness data/powder_ridge --out out/report.html`
 
