@@ -6,8 +6,10 @@ import dataclasses
 import re
 from html.parser import HTMLParser
 
+from mro_completeness import model
 from mro_completeness.model import ScenarioResult
 from mro_completeness.report import render_report, write_report
+from mro_completeness.report.html_report import ANOMALY_LABELS
 from sample_assessment import HOSTILE_SYMPTOM, assessment_with_nothing_to_collect, sample_assessment
 
 SECTION_IDS = [
@@ -172,6 +174,7 @@ def test_a_waiting_item_is_never_described_as_data_to_collect():
     assert "Wait for recent brake fault repairs" in waiting
     assert "collect" not in waiting.lower().replace("collect-or-wait", "")
     assert "what to collect or wait for" in collecting
+    assert collecting.count("Counts assume you accept every fix in the cleaning plan.") == 1
     headline = section(page, "headline")
     assert "need more data or time." in headline
     assert "more data or time is needed" in headline
@@ -198,7 +201,16 @@ def test_unmatched_values_unplaced_events_and_anomalies_are_all_listed():
     assert "see notes" in section(page, "unmatched")
     assert "WO-0222" in section(page, "unplaced")
     anomalies = section(page, "anomalies")
-    assert "WO-0133" in anomalies and "duplicate id: <b>1</b>" in anomalies
+    assert "WO-0133" in anomalies and "Same ID used again, counted once: <b>1</b>" in anomalies
+
+
+def test_every_anomaly_kind_says_what_was_done_about_it():
+    kinds = {value for name, value in vars(model).items() if name.startswith("ANOMALY_")}
+    assert kinds == set(ANOMALY_LABELS)
+    assert all(", " in label for label in ANOMALY_LABELS.values())
+    anomalies = section(render_report(sample_assessment()), "anomalies")
+    assert "Nothing is dropped silently: each row says what was done." in anomalies
+    assert "kept and counted" not in anomalies
 
 
 def test_the_settings_say_the_minimum_of_usable_events_is_a_placeholder():
