@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 
 from mro_completeness.domain import Domain
 from mro_completeness.model import (
-    ANOMALY_LIKELY_DOUBLE_ENTRY,
+    ANOMALY_DOUBLE_ENTRY,
     WORK_TYPE_CORRECTIVE,
     Asset,
     Dataset,
@@ -83,11 +83,12 @@ def first_row_per_id(work_orders: list[WorkOrder]) -> list[WorkOrder]:
     return list(seen.values())
 
 
-def likely_double_entry_ids(dataset: Dataset) -> set[str]:
-    """Work orders the connector flagged as a second entry of a job that already has one. Both records
-    stay in the dataset and the anomaly stays in the report; only the first is linked and counted."""
+def double_entry_ids(dataset: Dataset) -> set[str]:
+    """Work orders the connector flagged as an exact copy of an earlier one under another ID. Both records
+    stay in the dataset and the anomaly stays in the report; only the first is linked and counted.
+    Possible double entries are not included: they may be separate failures, so they count."""
     return {a.record_id for a in dataset.anomalies
-            if a.kind == ANOMALY_LIKELY_DOUBLE_ENTRY and a.source == "work_orders" and a.record_id is not None}
+            if a.kind == ANOMALY_DOUBLE_ENTRY and a.source == "work_orders" and a.record_id is not None}
 
 
 def times_conflict(work_order: WorkOrder) -> bool:
@@ -109,7 +110,7 @@ class LinkingIndex:
         self.dataset = dataset
         self.sensor_window = timedelta(hours=sensor_window_hours)
         self.follow_up = timedelta(days=follow_up_days)
-        second_entries = likely_double_entry_ids(dataset)
+        second_entries = double_entry_ids(dataset)
         self.work_orders = [w for w in first_row_per_id(dataset.work_orders)
                             if w.work_order_id not in second_entries]
         self.work_orders_by_id = {w.work_order_id: w for w in self.work_orders}
@@ -190,7 +191,7 @@ class LinkingIndex:
 
 def build_events(dataset: Dataset, sensor_window_hours: int, follow_up_days: int,
                  adjustments: Adjustments = NO_ADJUSTMENTS) -> list[Event]:
-    """One event per corrective work order ID, leaving out likely double entries, in the order read."""
+    """One event per corrective work order ID, leaving out exact double entries, in the order read."""
     return LinkingIndex(dataset, sensor_window_hours, follow_up_days).build_events(adjustments)
 
 
