@@ -60,6 +60,6 @@ def summary(assessment: Assessment) -> str:
         f"Scenarios: {len(assessment.scenarios)} ({status_line})",
         f"Data observed until: {assessment.data_observed_until.isoformat(sep=' ')}",
         f"Cleaning plan: {len(plan)} fixes, {choices} needing your choice",
-        f"Start collecting: {len(assessment.collecting)} items",
+        f"Collect or wait: {len(assessment.collecting)} items",
         f"Anomalies: {len(assessment.anomalies)}",
     ])
