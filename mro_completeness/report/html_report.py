@@ -4,7 +4,7 @@ One static HTML file: inline CSS, no JavaScript, no external assets. Every value
 organization's data (asset references, symptom text, titles, evidence) goes through `_text`, which
 escapes it, so nothing in the data can turn into markup.
 
-Sections, in order: headline, scenario grid, cleaning plan, needs your choice, start collecting, then
+Sections, in order: headline, scenario grid, cleaning plan, needs your choice, collect or wait, then
 the supporting lists (unmatched values, unplaced events, not yet observable, anomalies, settings).
 """
 
@@ -66,10 +66,6 @@ UNMATCHED_KIND_LABELS = {
     "link_parts_issue": "Parts issue with no matching work order",
     "infer_failure_mode": "Symptom text that matches no failure mode",
 }
-COLLECT_KIND_LABELS = {
-    "collect_source": "Start collecting a source",
-    "collect_examples": "Collect more examples",
-}
 STATUS_CSS_CLASS = {
     STATUS_READY: "ready",
     STATUS_FIXABLE: "fixable",
@@ -84,7 +80,7 @@ STATUS_LABEL = {
 STATUS_MEANING = {
     STATUS_READY: "enough usable examples now",
     STATUS_FIXABLE: "would be ready if the suggested cleaning fixes are accepted",
-    STATUS_NEEDS_NEW_DATA: "cleaning isn't enough; new data has to be collected",
+    STATUS_NEEDS_NEW_DATA: "cleaning isn't enough; more data or time is needed",
 }
 GRID_COLUMNS = (
     '<colgroup><col style="width:12%"><col style="width:17%"><col style="width:12%">'
@@ -106,7 +102,7 @@ def render_report(assessment: Assessment, source_name: str | None = None) -> str
         _scenario_grid(assessment),
         _cleaning_plan(assessment),
         _needs_your_choice(assessment),
-        _start_collecting(assessment),
+        _collect_or_wait(assessment),
         _unmatched(assessment),
         _unplaced(assessment),
         _not_yet_observable(assessment),
@@ -176,7 +172,7 @@ def takeaway(a: Assessment) -> str:
         )
     if counts[STATUS_NEEDS_NEW_DATA]:
         sentence += (
-            f"; {counts[STATUS_NEEDS_NEW_DATA]} need new data that cleaning can't provide"
+            f"; {counts[STATUS_NEEDS_NEW_DATA]} need more data or time"
         )
     return sentence + "."
 
@@ -289,13 +285,14 @@ def _plan_step(a: Assessment, step: int, fix: Fix, ready_so_far: int, not_ready:
 
 
 def _also_needed(a: Assessment, key: ScenarioKey) -> str:
-    """For a scenario cleaning can't make Ready: what has to be collected as well."""
+    """For a scenario cleaning can't make Ready: links to what has to be collected or waited for."""
     scenario = next((s for s in a.scenarios if (s.task, s.asset_type, s.failure_mode) == key), None)
     if scenario is None or scenario.status != STATUS_NEEDS_NEW_DATA:
         return ""
-    titles = [item.title for item in a.collecting if key in item.scenarios_blocked]
-    also = "; ".join(titles) if titles else "new data that cleaning can't provide"
-    return f' <span class="muted">(also needs: {_text(also)})</span>'
+    links = [f'<a href="#collect-or-wait-{number}" title="{_text(item.title)}">item {number}</a>'
+             for number, item in enumerate(a.collecting, start=1) if key in item.scenarios_blocked]
+    also = f"{', '.join(links)} under Collect or wait" if links else "more data or time"
+    return f' <span class="muted">(also needs {also})</span>'
 
 
 def _folded_steps(items: list[str], description: str) -> str:
@@ -336,30 +333,28 @@ def _needs_your_choice(a: Assessment) -> str:
     )
 
 
-def _start_collecting(a: Assessment) -> str:
+def _collect_or_wait(a: Assessment) -> str:
     if not a.collecting:
-        return _section("start-collecting", "Start collecting",
-                        '<p class="empty">Nothing to start collecting: no scenario is blocked by '
-                        "missing data that cleaning can't recover.</p>")
-    items = "".join(_collect_item(item) for item in a.collecting)
+        return _section("collect-or-wait", "Collect or wait",
+                        '<p class="empty">Nothing to collect or wait for: cleaning is enough for every '
+                        "scenario.</p>")
+    items = "".join(_collect_item(number, item) for number, item in enumerate(a.collecting, start=1))
     return _section(
-        "start-collecting",
-        "Start collecting",
-        "<p>Cleaning can't fix these: the data was never recorded. Starting to collect it is what "
-        "moves these scenarios forward. Listed by how many scenarios each one blocks.</p>\n"
+        "collect-or-wait",
+        "Collect or wait",
+        "<p>Cleaning alone can't make these scenarios Ready. Each item says what to collect or wait for, "
+        "starting with those that block the most scenarios.</p>\n"
         f'<ol class="plan">\n{items}\n</ol>',
     )
 
 
-def _collect_item(item: CollectItem) -> str:
+def _collect_item(number: int, item: CollectItem) -> str:
     blocked = "".join(f"<li>{_scenario_text(key)}</li>" for key in item.scenarios_blocked)
-    kind = COLLECT_KIND_LABELS.get(item.kind, _words(item.kind).capitalize())
     count = len(item.scenarios_blocked)
     return (
-        '<li class="fix">\n'
+        f'<li class="fix" id="collect-or-wait-{number}">\n'
         f"<h3>{_text(item.title)}</h3>\n"
-        f'<p class="gain">{_text(kind)} · blocks <b>{count}</b> '
-        f"{_plural(count, 'scenario', 'scenarios')}</p>\n"
+        f'<p class="gain">Blocks <b>{count}</b> {_plural(count, "scenario", "scenarios")}</p>\n'
         "<dl>\n"
         f"<dt>Why it matters to the agent</dt><dd>{_text(item.why_it_matters)}</dd>\n"
         f'<dt>Scenarios blocked</dt><dd><ul class="compact">{blocked}</ul></dd>\n'
