@@ -108,6 +108,9 @@ For each corrective work order:
 | `sensor_window` | readings for the asset in the `sensor_window_hours` before `reported_at` | empty list |
 | `later_failures` | corrective work orders on the same asset, same failure mode, within `follow_up_days` after `completed_at` | empty list |
 
+Each job counts once. A repeated work order ID uses its first row. The second work order of a likely double
+entry (section 4) gets no event and is never offered for an unlinked part.
+
 Linking is exact. Fuzzy matching only ever produces **fix suggestions**, never links.
 
 **Placing an event in a scenario** needs `asset.asset_type` and `failure_mode`. An event missing either
