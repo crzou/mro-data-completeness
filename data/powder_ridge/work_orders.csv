@@ -1,213 +1,215 @@
 work_order_id,asset_ref,work_type,reported_at,completed_at,symptom_text,failure_mode,technician,labor_hours
 WO-10001,SG-15,corrective,2023-11-14T13:20,2023-11-14T16:10,"Valve will not open, iced up",,R. Okafor,2.3
 WO-10002,groomer 1,corrective,2023-11-22T20:00,2023-11-23T07:00,Hydraulic oil leaking from blade cylinder,hydraulic_leak,L. Ferreira,8.5
-WO-10003,SG-08,corrective,2023-11-25T08:15,2023-11-25T09:35,"Nozzles clogged, poor spray pattern",nozzle_clog,M. Haddad,0.9
-WO-10004,SG-15,corrective,2023-12-02T00:10,2023-12-02T03:55,"Valve will not open, iced up",valve_freeze,M. Haddad,5.1
-WO-10005,SG-14,corrective,2023-12-10T13:15,2023-12-10T15:35,Burst hose at hydrant connection,hose_burst,M. Haddad,1.9
-WO-10006,Gun #23,corrective,2023-12-14T21:20,2023-12-14T22:50,"Hose split at coupling, water spraying",,J. Lindqvist,2.6
-WO-10007,gun 21,corrective,2023-12-21T06:50,2023-12-21T07:50,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,0.8
-WO-10008,gun 6,corrective,2023-12-21T21:10,2023-12-21T22:05,"Uneven spray pattern, wet snow",nozzle_clog,L. Ferreira,1.8
-WO-10009,SG23,corrective,2023-12-25T20:35,2023-12-25T22:45,"Valve will not open, iced up",valve_freeze,T. Brennan,1.8
-WO-10010,CL-05,corrective,2023-12-28T08:30,2023-12-28T16:55,Service brake slow to engage on daily stop test,brake_fault,R. Okafor,6.7
-WO-10011,SG-15,corrective,2024-01-02T05:45,2024-01-02T08:00,Several nozzles plugged with sediment,,A. Moreau,2.1
-WO-10012,chair 2,corrective,2024-01-07T08:15,2024-01-07T11:20,Rollback of about 1 m on restart after e-stop,,A. Moreau,4.9
-WO-10013,gun 6,corrective,2024-01-14T03:40,2024-01-14T07:50,"Drain valve froze, gun will not start",valve_freeze,J. Lindqvist,2.5
-WO-10014,CL-05,corrective,2024-01-16T14:00,2024-01-20T05:30,Bullwheel bearing running hot,bullwheel_bearing,A. Moreau,11.8
-WO-10015,SC-01,corrective,2024-01-20T21:10,2024-01-21T06:10,Overheating on long grooming shifts,engine_overheat,K. Tanaka,7.8
-WO-10016,SG-10,corrective,2024-02-01T20:15,2024-02-02T02:05,"Valve will not open, iced up",valve_freeze,K. Tanaka,5.8
-WO-10017,CL-02,corrective,2024-02-05T14:10,2024-02-05T23:00,"Brake fault alarm on drive panel, lift stopped 20 min",brake_fault,A. Moreau,8.3
-WO-10018,SG-06,corrective,2024-02-08T02:30,2024-02-08T04:25,"Nozzles clogged, poor spray pattern",,,1.7
-WO-10019,SG-06,corrective,2024-02-18T11:40,2024-02-18T16:00,Water valve frozen shut overnight,valve_freeze,S. Novak,3.5
-WO-10020,SG-22,corrective,2024-02-21T21:15,2024-02-21T22:30,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,0.8
-WO-10021,SG-09,corrective,2024-03-04T02:10,2024-03-04T04:45,"Uneven spray pattern, wet snow",nozzle_clog,M. Haddad,1.9
-WO-10022,SC-07,corrective,2024-03-17T06:50,2024-03-17T10:50,Hydraulic oil leaking from blade cylinder,hydraulic_leak,L. Ferreira,3.4
-WO-10023,CL-06,corrective,2024-03-17T14:30,2024-03-20T05:55,Oil sample from gearbox shows metal particles,gearbox_wear,M. Haddad,13.3
-WO-10024,CL-04,corrective,2024-03-30T11:15,2024-03-31T01:30,Gearbox whining under load,,R. Okafor,13.8
-WO-10025,SC-07,corrective,2024-04-01T16:35,2024-04-01T04:35,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,S. Novak,5.6
-WO-10026,cl 03,corrective,2024-04-07T14:10,2024-04-09T10:55,Bullwheel bearing running hot,,K. Tanaka,
-WO-10027,SC6,corrective,2024-04-17T09:25,2024-04-17T13:15,Overheating on long grooming shifts,engine_overheat,A. Moreau,6.0
-WO-10028,4,corrective,2024-04-27T18:00,2024-04-28T03:45,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,R. Okafor,11.8
-WO-10029,snow gun 16,preventive,2024-05-02T07:05,2024-05-02T12:15,Pre-season check and pressure test,,S. Novak,4.6
-WO-10030,SG20,preventive,2024-05-19T09:15,2024-05-19T13:05,End-of-season drain and store,,J. Lindqvist,3.5
-WO-10031,SG-18,preventive,2024-05-28T07:45,2024-05-28T11:50,Pre-season check and pressure test,,T. Brennan,3.4
-WO-10032,CL-05,preventive,2024-05-31T10:10,2024-05-31T16:00,Regulatory load test,,M. Haddad,4.9
-WO-10033,gun 22,preventive,2024-06-12T10:15,2024-06-12T14:25,End-of-season drain and store,,M. Haddad,4.1
-WO-10034,SG-08,preventive,2024-06-13T09:10,2024-06-13T11:50,End-of-season drain and store,,R. Okafor,2.1
-WO-10035,SG-15,preventive,2024-06-17T10:45,2024-06-17T12:45,Pre-season check and pressure test,,R. Okafor,1.6
-WO-10036,gun 22,preventive,2024-06-24T07:30,2024-06-24T13:20,End-of-season drain and store,,K. Tanaka,5.3
-WO-10037,SG-24,preventive,2024-06-24T07:30,2024-06-24T11:10,Pre-season check and pressure test,,J. Lindqvist,3.7
-WO-10038,SC-07,preventive,2024-07-02T08:05,2024-07-02T14:55,End-of-season inspection,,M. Haddad,6.0
-WO-10039,SG-19,preventive,2024-07-03T10:50,2024-07-03T13:40,End-of-season drain and store,,L. Ferreira,2.6
-WO-10040,CL-03,corrective,2024-07-10T10:55,2024-07-13T12:50,Haul rope diameter reduced near splice,haul_rope_wear,T. Brennan,22.1
-WO-10041,SC-03,preventive,2024-07-11T10:00,2024-07-11T15:35,Pre-season service,,A. Moreau,5.0
-WO-10042,CL-02,preventive,2024-07-13T10:55,2024-07-13T16:35,Scheduled annual inspection,,K. Tanaka,5.1
-WO-10043,CL-04,corrective,2024-07-14T09:35,2024-07-13T17:35,Service brake slow to engage on daily stop test,brake_fault,R. Okafor,5.9
-WO-10044,5,corrective,2024-07-15T15:15,2024-07-16T08:15,Gearbox whining under load,gearbox_wear,J. Lindqvist,25.1
-WO-10045,Cat 1,preventive,2024-07-19T08:05,2024-07-19T14:10,Pre-season service,,R. Okafor,5.5
-WO-10046,Base Camp Quad,corrective,2024-07-20T12:10,2024-07-20T17:05,Stopping distance over limit on morning check,brake_fault,M. Haddad,4.4
-WO-10047,SG-01,preventive,2024-08-04T07:20,2024-08-04T10:50,End-of-season drain and store,,A. Moreau,2.9
-WO-10048,SC-08,preventive,2024-08-04T09:05,2024-08-04T13:40,Pre-season service,,J. Lindqvist,3.8
-WO-10049,SC-01,preventive,2024-08-14T08:45,2024-08-14T11:05,End-of-season inspection,,K. Tanaka,2.3
-WO-10050,SG-06,preventive,2024-08-14T09:30,2024-08-14T16:30,End-of-season drain and store,,M. Haddad,6.2
-WO-10051,chair 5,corrective,2024-08-15T09:05,2024-08-18T02:00,Bullwheel bearing running hot,bullwheel_bearing,T. Brennan,27.6
-WO-10052,Snowcat 2,preventive,2024-08-16T09:10,2024-08-16T13:30,Annual 500 h service,,T. Brennan,4.0
-WO-10053,SG-25,preventive,2024-08-18T07:20,2024-08-18T12:45,Pre-season check and pressure test,,L. Ferreira,4.4
-WO-10054,SC-01,preventive,2024-08-22T07:05,2024-08-22T14:50,Annual 500 h service,,R. Okafor,7.5
-WO-10055,CL-05,corrective,2024-08-24T13:25,2024-08-23T21:25,Stopping distance over limit on morning check,brake_fault,R. Okafor,4.8
-WO-10056,same as last time,corrective,2024-09-03T15:00,2024-09-04T09:55,Gearbox whining under load,gearbox_wear,R. Okafor,12.4
-WO-10057,SG-05,preventive,2024-09-05T08:30,2024-09-05T15:40,End-of-season drain and store,,T. Brennan,7.0
-WO-10058,CL-02,corrective,2024-09-06T22:55,2024-09-06T15:55,"Brake fault alarm on drive panel, lift stopped 20 min",brake_fault,S. Novak,4.6
-WO-10059,SG-23,preventive,2024-09-08T07:35,2024-09-08T12:00,Pre-season check and pressure test,,M. Haddad,3.9
-WO-10060,SG-09,preventive,2024-09-11T08:05,2024-09-11T12:40,End-of-season drain and store,,J. Lindqvist,4.4
-WO-10061,SG-10,preventive,2024-09-12T10:35,2024-09-12T16:20,End-of-season drain and store,,A. Moreau,5.6
-WO-10062,SG-11,preventive,2024-09-20T07:10,2024-09-20T09:15,End-of-season drain and store,,T. Brennan,1.7
-WO-10063,SG-02,preventive,2024-09-20T09:20,2024-09-20T12:45,Pre-season check and pressure test,,S. Novak,2.8
-WO-10064,SG25,preventive,2024-09-22T07:30,2024-09-22T11:05,End-of-season drain and store,,T. Brennan,3.2
-WO-10065,SG-20,preventive,2024-09-27T07:40,2024-09-27T13:55,Pre-season check and pressure test,,T. Brennan,5.8
-WO-10066,SG18,preventive,2024-09-27T08:25,2024-09-27T12:55,End-of-season drain and store,,M. Haddad,4.5
-WO-10067,SG-12,preventive,2024-09-29T07:10,2024-09-29T11:15,End-of-season drain and store,,M. Haddad,3.4
-WO-10068,SC-03,preventive,2024-10-02T10:25,2024-10-02T15:15,End-of-season inspection,,K. Tanaka,4.4
-WO-10069,SC-05,preventive,2024-10-18T10:45,2024-10-18T16:10,Pre-season service,,K. Tanaka,5.4
-WO-10070,SG-20,corrective,2024-11-06T02:05,2024-11-06T03:00,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,0.7
-WO-10071,SG-18,corrective,2024-11-06T15:40,2024-11-06T17:20,Water valve frozen shut overnight,valve_freeze,T. Brennan,1.5
-WO-10072,snow gun 19,corrective,2024-11-08T02:35,2024-11-08T03:15,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,0.4
-WO-10073,SG-15,corrective,2024-11-13T10:05,2024-11-13T14:50,Water valve frozen shut overnight,,K. Tanaka,3.2
-WO-10074,SG-18,corrective,2024-11-15T20:10,2024-11-15T21:20,"Nozzles clogged, poor spray pattern",,A. Moreau,0.9
-WO-10075,SG-24,corrective,2024-11-21T20:15,2024-11-21T21:35,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,1.2
-WO-10076,SG-21,corrective,2024-11-26T05:30,2024-11-26T07:15,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,1.2
-WO-10077,gun 13,corrective,2024-11-28T18:45,2024-11-28T22:40,Supply hose burst at hydrant,hose_burst,J. Lindqvist,3.1
-WO-10078,SC-03,corrective,2024-12-08T18:45,2024-12-08T22:40,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,S. Novak,5.4
-WO-10079,SG25,corrective,2024-12-12T07:50,2024-12-12T09:55,"Uneven spray pattern, wet snow",nozzle_clog,R. Okafor,1.8
-WO-10080,SC-08,corrective,2024-12-15T16:05,2024-12-16T00:05,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,A. Moreau,6.3
-WO-10081,SC-04,corrective,2024-12-15T23:35,2024-12-16T03:35,"Engine temp warning on long climb, coolant low",engine_overheat,S. Novak,2.7
-WO-10082,Gun #7,corrective,2024-12-17T00:35,2024-12-17T03:15,Several nozzles plugged with sediment,nozzle_clog,,2.3
-WO-10083,see notes,corrective,2024-12-22T15:10,2024-12-22T16:30,Several nozzles plugged with sediment,nozzle_clog,L. Ferreira,0.8
-WO-10084,cl 02,corrective,2024-12-23T13:30,2024-12-25T18:15,Knocking from bullwheel at top terminal,bullwheel_bearing,,12.6
-WO-10085,snow gun 25,corrective,2025-01-02T05:55,2025-01-02T08:35,"Hose split at coupling, water spraying",hose_burst,J. Lindqvist,3.4
-WO-10086,SG-09,corrective,2025-01-13T05:35,2025-01-13T08:10,"Uneven spray pattern, wet snow",nozzle_clog,J. Lindqvist,1.7
-WO-10087,SG-21,corrective,2025-01-18T23:20,2025-01-19T00:45,"Uneven spray pattern, wet snow",nozzle_clog,K. Tanaka,2.5
-WO-10088,snow gun 14,corrective,2025-01-29T10:20,2025-01-29T12:40,"Drain valve froze, gun will not start",valve_freeze,L. Ferreira,2.1
-WO-10089,SG-18,corrective,2025-01-29T16:55,2025-01-29T21:55,Water valve frozen shut overnight,valve_freeze,,6.6
-WO-10090,SG-18,corrective,2025-01-29T19:10,2025-01-29T21:55,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,2.6
-WO-10091,CL-05,corrective,2025-02-02T16:55,2025-02-03T02:10,Motor will not come up to speed,drive_motor_fault,J. Lindqvist,6.2
-WO-10092,SG23,corrective,2025-02-03T23:55,2025-02-04T01:10,Burst hose at hydrant connection,hose_burst,L. Ferreira,2.3
-WO-10093,SG-26,corrective,2025-02-08T07:50,2025-02-08T08:40,"Uneven spray pattern, wet snow",,A. Moreau,0.5
-WO-10094,snow gun 9,corrective,2025-02-11T03:50,2025-02-11T05:40,Several nozzles plugged with sediment,nozzle_clog,S. Novak,1.7
-WO-10095,SG-14,corrective,2025-02-11T13:00,2025-02-11T17:15,"Drain valve froze, gun will not start",valve_freeze,A. Moreau,3.2
-WO-10096,CL-05,corrective,2025-02-13T12:15,2025-02-14T01:50,Bullwheel bearing running hot,bullwheel_bearing,M. Haddad,9.4
-WO-10097,1,corrective,2025-02-18T15:30,2025-02-18T22:15,Motor will not come up to speed,drive_motor_fault,K. Tanaka,10.6
-WO-10098,gun 26,corrective,2025-02-24T17:40,2025-02-24T19:55,Several nozzles plugged with sediment,nozzle_clog,K. Tanaka,4.0
-WO-10099,SG-26,corrective,2025-03-07T00:15,2025-03-07T03:05,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,2.8
-WO-10100,SC-05,corrective,2025-03-07T14:50,2025-03-08T01:30,"Hydraulic pressure dropping, reservoir low",,K. Tanaka,20.7
-WO-10101,unknown,corrective,2025-03-09T11:15,2025-03-10T05:00,Missing cleat on right track,,K. Tanaka,22.6
-WO-10102,SG-07,corrective,2025-03-13T23:35,2025-03-14T00:30,Several nozzles plugged with sediment,nozzle_clog,K. Tanaka,0.8
-WO-10103,CL-06,corrective,2025-03-17T14:50,2025-03-20T13:40,Bullwheel bearing running hot,bullwheel_bearing,L. Ferreira,13.4
-WO-10104,SC-05,corrective,2025-03-19T07:55,2025-03-19T18:40,"Leak at tiller hose fitting, oil on snow",,K. Tanaka,8.4
-WO-10105,SC-06,corrective,25/03/2025 21:50,2025-03-25T23:50,Hydraulic oil leaking from blade cylinder,hydraulic_leak,M. Haddad,3.1
-WO-10106,CL-04,corrective,2025-03-31T10:40,2025-03-31T18:50,Service brake slow to engage on daily stop test,,,13.8
-WO-10107,SC-04,corrective,2025-04-08T08:35,2025-04-08T12:10,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,K. Tanaka,3.3
-WO-10108,SC3,corrective,2025-04-10T22:50,2025-04-11T08:45,Hydraulic oil leaking from blade cylinder,hydraulic_leak,M. Haddad,16.3
-WO-10109,CL-05,corrective,2025-04-12T12:50,2025-04-15T08:30,Oil sample from gearbox shows metal particles,gearbox_wear,,21.7
-WO-10110,Snowcat 7,corrective,2025-04-23T14:20,2025-04-23T17:00,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,L. Ferreira,4.2
-WO-10111,CL-03,preventive,2025-05-02T08:15,2025-05-02T13:35,Scheduled annual inspection,,S. Novak,4.8
-WO-10112,Gun #10,preventive,2025-05-05T10:10,2025-05-05T16:25,Pre-season check and pressure test,,J. Lindqvist,6.2
-WO-10113,SG-04,preventive,2025-05-08T08:55,2025-05-08T12:55,End-of-season drain and store,,M. Haddad,3.3
-WO-10114,SG-25,preventive,2025-05-14T10:35,2025-05-14T13:50,Pre-season check and pressure test,,J. Lindqvist,3.1
-WO-10115,SG-07,preventive,2025-05-17T10:10,2025-05-17T14:40,Pre-season check and pressure test,,L. Ferreira,4.5
-WO-10116,SC-03,preventive,2025-05-31T10:45,2025-05-31T14:30,Pre-season service,,J. Lindqvist,3.0
-WO-10117,gun 24,preventive,2025-06-04T08:45,2025-06-04T16:45,Pre-season check and pressure test,,M. Haddad,6.5
-WO-10118,CL-02,corrective,2025-06-25T08:05,2025-06-25T20:55,Grinding gear noise at full speed,gearbox_wear,R. Okafor,8.4
-WO-10119,SG-15,preventive,2025-07-07T09:15,2025-07-07T13:25,End-of-season drain and store,,K. Tanaka,3.7
-WO-10120,groomer 8,preventive,2025-07-09T07:15,2025-07-09T11:35,Annual 500 h service,,K. Tanaka,4.2
-WO-10121,SC-07,preventive,2025-07-18T07:25,2025-07-18T15:00,Pre-season service,,A. Moreau,7.3
-WO-10122,gun 2,preventive,2025-07-28T10:15,2025-07-28T15:40,End-of-season drain and store,,M. Haddad,4.8
-WO-10123,Gun #15,preventive,2025-07-30T07:30,2025-07-30T12:45,End-of-season drain and store,,A. Moreau,5.2
-WO-10124,SG-08,preventive,2025-07-31T09:55,2025-07-31T14:05,End-of-season drain and store,,A. Moreau,3.5
-WO-10125,SG-20,preventive,2025-08-01T09:55,2025-08-01T12:35,End-of-season drain and store,,K. Tanaka,2.2
-WO-10126,CL-01,preventive,2025-08-07T07:45,2025-08-07T12:55,Regulatory load test,,T. Brennan,4.9
-WO-10127,groomer 1,preventive,2025-08-15T07:25,2025-08-15T11:35,Pre-season service,,L. Ferreira,3.9
-WO-10128,Snowcat 7,preventive,2025-08-18T10:00,2025-08-18T12:35,Annual 500 h service,,J. Lindqvist,2.2
-WO-10129,SG-09,preventive,2025-08-21T07:45,2025-08-21T11:50,End-of-season drain and store,,A. Moreau,3.9
-WO-10130,SC-06,preventive,2025-08-25T07:10,2025-08-25T15:00,Pre-season service,,L. Ferreira,7.7
-WO-10131,SG-16,preventive,2025-09-06T08:40,2025-09-06T12:00,End-of-season drain and store,,S. Novak,3.2
-WO-10132,gun 14,preventive,2025-09-09T10:30,2025-09-09T12:45,End-of-season drain and store,,J. Lindqvist,2.2
-WO-10133,SG-26,preventive,2025-09-14T09:40,2025-09-14T13:00,Pre-season check and pressure test,,M. Haddad,3.0
-WO-10134,CL-04,preventive,2025-09-27T08:50,2025-09-27T16:15,Regulatory load test,,R. Okafor,6.1
-WO-10135,SG-13,preventive,2025-09-29T09:10,2025-09-29T14:55,Pre-season check and pressure test,,L. Ferreira,5.6
-WO-10136,SC-01,preventive,2025-09-29T10:35,2025-09-29T18:20,End-of-season inspection,,L. Ferreira,7.7
-WO-10137,SG-10,preventive,2025-10-04T10:30,2025-10-04T16:25,End-of-season drain and store,,J. Lindqvist,5.4
-WO-10138,SC-06,preventive,2025-10-08T10:45,2025-10-08T16:45,End-of-season inspection,,J. Lindqvist,4.8
-WO-10139,gun 15,preventive,2025-10-11T07:40,2025-10-11T11:20,Pre-season check and pressure test,,K. Tanaka,3.4
-WO-10140,CL-06,preventive,2025-10-17T07:20,2025-10-17T10:05,Scheduled annual inspection,,R. Okafor,2.2
-WO-10141,SG-01,preventive,2025-10-22T07:00,2025-10-22T13:45,End-of-season drain and store,,T. Brennan,5.5
-WO-10142,SC-03,preventive,2025-10-27T07:50,2025-10-27T14:50,End-of-season inspection,,K. Tanaka,6.5
-WO-10143,gun 17,corrective,2025-11-05T13:20,2025-11-05T17:35,"Drain valve froze, gun will not start",,J. Lindqvist,6.1
-WO-10144,SG-25,corrective,2025-11-11T02:20,2025-11-11T07:15,"Drain valve froze, gun will not start",valve_freeze,J. Lindqvist,4.4
-WO-10145,SG-25,corrective,2025-11-11T16:05,2025-11-11T18:10,Several nozzles plugged with sediment,nozzle_clog,A. Moreau,3.8
-WO-10146,SG24,corrective,2025-11-15T15:15,2025-11-15T17:50,Water valve frozen shut overnight,valve_freeze,A. Moreau,2.0
-WO-10147,SG-20,corrective,2025-11-17T03:25,2025-11-17T07:15,Supply hose burst at hydrant,hose_burst,J. Lindqvist,5.5
-WO-10148,SG-03,corrective,2025-11-20T01:35,2025-11-20T03:40,"Hose split at coupling, water spraying",hose_burst,M. Haddad,1.4
-WO-10149,SG-09,corrective,2025-12-01T09:15,2025-12-01T12:35,"Drain valve froze, gun will not start",valve_freeze,M. Haddad,3.0
-WO-10150,cat #4,corrective,2025-12-07T15:00,2025-12-07T17:25,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,M. Haddad,1.4
-WO-10151,SG-13,corrective,2025-12-15T05:15,2025-12-15T07:35,Water valve frozen shut overnight,,R. Okafor,3.3
-WO-10152,Lift 6,corrective,2025-12-22T14:55,2025-12-23T01:05,Oil sample from gearbox shows metal particles,gearbox_wear,M. Haddad,9.8
-WO-10153,SG-02,corrective,2025-12-26T01:05,2025-12-26T06:45,"Valve will not open, iced up",valve_freeze,K. Tanaka,7.6
-WO-10154,SG-24,corrective,2026-01-04T03:05,2026-01-04T04:30,"Uneven spray pattern, wet snow",nozzle_clog,K. Tanaka,1.0
-WO-10155,SG-11,corrective,2026-01-05T18:10,2026-01-05T19:55,"Uneven spray pattern, wet snow",nozzle_clog,K. Tanaka,1.4
-WO-10156,SG-19,corrective,2026-01-07T15:50,2026-01-07T17:20,Several nozzles plugged with sediment,,A. Moreau,1.2
-WO-10157,SG-22,corrective,2026-01-09T20:50,2026-01-09T22:25,"Uneven spray pattern, wet snow",nozzle_clog,,1.6
-WO-10158,Gun #20,corrective,2026-01-13T02:50,2026-01-13T04:10,Supply hose burst at hydrant,,L. Ferreira,1.3
-WO-10159,SG-05,corrective,2026-01-13T18:10,2026-01-13T19:10,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,0.8
-WO-10160,snow gun 10,corrective,2026-01-18T17:20,2026-01-18T18:15,"Nozzles clogged, poor spray pattern",nozzle_clog,J. Lindqvist,0.8
-WO-10161,SG-11,corrective,2026-01-21T23:20,2026-01-22T03:50,"Hose split at coupling, water spraying",hose_burst,J. Lindqvist,3h48
-WO-10162,Base Camp Quad,corrective,2026-01-24T11:00,2026-01-25T09:35,Drive trip on overcurrent during morning start,drive_motor_fault,M. Haddad,10.0
-WO-10163,SC-04,corrective,2026-01-25T13:35,2026-01-25T22:25,"Radiator packed with snow, overheat alarm",engine_overheat,R. Okafor,14.0
-WO-10164,SG-03,corrective,2026-01-25T20:20,2026-01-25T23:15,"Nozzles clogged, poor spray pattern",,A. Moreau,2.6
-WO-10165,SG-22,corrective,2026-02-03T07:55,2026-02-03T12:40,Burst hose at hydrant connection,,S. Novak,4.2
-WO-10166,SG-16,corrective,2026-02-05T10:25,2026-02-05T11:50,Several nozzles plugged with sediment,,R. Okafor,2.1
-WO-10167,CL-06,corrective,2026-02-08T08:10,2026-02-12T06:10,Knocking from bullwheel at top terminal,bullwheel_bearing,K. Tanaka,23.9
-WO-10168,SG-16,corrective,2026-02-10T09:35,2026-02-10T10:25,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,1.1
-WO-10169,SG-21,corrective,2026-02-13T06:55,2026-02-13T09:15,Supply hose burst at hydrant,hose_burst,L. Ferreira,1.8
-WO-10169,SG-21,corrective,2026-02-13T06:55,2026-02-13T09:15,Supply hose burst at hydrant,hose_burst,L. Ferreira,1.8
-WO-10170,Snowcat 4,corrective,2026-03-07T03:00,2026-03-07T06:45,"Radiator packed with snow, overheat alarm",,L. Ferreira,2.9
-WO-10171,SG-16,corrective,2026-03-09T16:45,2026-03-09T19:25,Supply hose burst at hydrant,hose_burst,L. Ferreira,4.2
-WO-10172,SG-02,corrective,2026-03-11T17:05,2026-03-11T19:00,"Nozzles clogged, poor spray pattern",nozzle_clog,J. Lindqvist,3.6
-WO-10173,SC-02,corrective,2026-03-12T10:50,2026-03-12T16:00,"Radiator packed with snow, overheat alarm",engine_overheat,K. Tanaka,
-WO-10174,SG-04,corrective,2026-03-12T18:10,2026-03-12T19:55,Several nozzles plugged with sediment,,T. Brennan,1.6
-WO-10175,CL-02,corrective,2026-03-21T14:55,2026-03-21T17:30,Stopping distance over limit on morning check,brake_fault,S. Novak,2.5
-WO-10176,Cat 7,corrective,2026-03-24T12:05,2026-03-24T19:10,"Radiator packed with snow, overheat alarm",engine_overheat,M. Haddad,5.9
-WO-10177,SC-07,corrective,2026-03-31T06:50,2026-03-31T14:45,Hydraulic oil leaking from blade cylinder,hydraulic_leak,K. Tanaka,5.6
-WO-10178,SC-03,corrective,2026-04-06T12:40,2026-04-06T20:55,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,,5.6
-WO-10179,SC-02,corrective,2026-04-13T05:30,2026-04-13T13:10,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,K. Tanaka,6.6
-WO-10180,SG-01,preventive,2026-05-11T07:30,2026-05-11T13:50,End-of-season drain and store,,S. Novak,5.9
-WO-10181,SC-05,preventive,2026-05-14T07:15,2026-05-14T13:15,End-of-season inspection,,M. Haddad,5.4
-WO-10182,SG-10,preventive,2026-05-15T08:55,2026-05-15T11:55,End-of-season drain and store,,S. Novak,2.4
-WO-10183,SC-06,preventive,2026-05-19T09:25,2026-05-19T15:35,Pre-season service,,S. Novak,5.6
-WO-10184,SG-12,preventive,2026-05-25T08:00,2026-05-25T10:40,Pre-season check and pressure test,,L. Ferreira,2.1
-WO-10185,SG23,preventive,2026-05-28T09:50,2026-05-28T13:35,Pre-season check and pressure test,,A. Moreau,3.4
-WO-10186,SG-01,preventive,2026-06-01T09:10,2026-06-01T12:55,End-of-season drain and store,,K. Tanaka,3.3
-WO-10187,CL-04,preventive,2026-06-08T10:55,2026-06-08T13:10,Routine lubrication of sheaves,,A. Moreau,2.2
-WO-10188,Gun #10,preventive,2026-06-25T10:00,2026-06-25T17:10,Pre-season check and pressure test,,J. Lindqvist,6.7
-WO-10189,CL-02,corrective,2026-06-26T16:05,2026-06-27T02:35,Drive trip on overcurrent during morning start,drive_motor_fault,S. Novak,19.8
-WO-10190,SG-24,preventive,2026-06-30T08:50,2026-06-30T11:10,End-of-season drain and store,,K. Tanaka,2.2
-WO-10191,CL-04,preventive,2026-07-01T09:20,2026-07-01T11:25,Regulatory load test,,T. Brennan,2.1
-WO-10192,SC-05,preventive,2026-07-04T10:10,2026-07-04T14:25,Pre-season service,,L. Ferreira,4.2
-WO-10193,cat #5,preventive,2026-07-10T07:25,2026-07-10T13:40,End-of-season inspection,,L. Ferreira,5.0
-WO-10194,gun 13,preventive,2026-07-18T07:25,2026-07-18T10:55,Pre-season check and pressure test,,R. Okafor,3.4
-WO-10195,CL-04,corrective,2026-07-23T11:05,2026-07-24T08:30,Motor will not come up to speed,drive_motor_fault,T. Brennan,12.4
-WO-10196,Gun #19,preventive,2026-07-29T10:05,2026-07-29T14:10,End-of-season drain and store,,L. Ferreira,4.0
-WO-10197,SG-17,preventive,2026-07-31T07:40,2026-07-31T11:10,End-of-season drain and store,,S. Novak,2.9
-WO-10198,CL-03,corrective,2026-08-05T15:45,2026-08-09T06:20,Haul rope diameter reduced near splice,haul_rope_wear,J. Lindqvist,21.4
-WO-10199,CL-06,corrective,2026-08-12T08:40,2026-08-12T20:15,Motor will not come up to speed,drive_motor_fault,T. Brennan,9.7
-WO-10200,SG-25,preventive,2026-08-12T10:45,2026-08-12T13:15,Pre-season check and pressure test,,S. Novak,2.1
-WO-10201,SG-19,preventive,2026-08-17T07:40,2026-08-17T13:25,End-of-season drain and store,,A. Moreau,5.0
-WO-10202,CL-02,preventive,2026-08-22T10:35,2026-08-22T17:00,Scheduled annual inspection,,T. Brennan,5.4
-WO-10203,chair 2,corrective,2026-08-28T09:30,2026-08-28T16:55,Drive trip on overcurrent during morning start,drive_motor_fault,R. Okafor,13.8
-WO-10204,SG20,preventive,2026-09-15T07:30,2026-09-15T12:15,Pre-season check and pressure test,,M. Haddad,4.0
-WO-10205,SG-09,preventive,2026-09-15T07:45,2026-09-15T11:25,Pre-season check and pressure test,,K. Tanaka,3.1
-WO-10206,CL4,corrective,2026-09-15T16:40,2026-09-16T01:45,"Brake fault alarm on drive panel, lift stopped 20 min",,L. Ferreira,7.7
-WO-10207,CL-01,corrective,2026-09-18T14:50,2026-09-20T17:55,"Low rumble at bullwheel, bearing suspected",bullwheel_bearing,R. Okafor,10.1
-WO-10208,SC-07,preventive,2026-10-03T09:35,2026-10-03T12:45,Annual 500 h service,,T. Brennan,2.8
-WO-10209,CL-03,preventive,2026-10-15T07:25,2026-10-15T13:55,Scheduled annual inspection,,M. Haddad,6.2
-WO-10210,CL-03,preventive,2026-10-16T09:50,2026-10-16T12:10,Regulatory load test,,J. Lindqvist,2.0
-WO-10211,SG-15,preventive,2026-10-19T07:40,2026-10-19T13:40,End-of-season drain and store,,A. Moreau,5.5
+WO-10003,SG-08,corrective,2023-11-26T06:35,2023-11-25T09:35,"Nozzles clogged, poor spray pattern",nozzle_clog,M. Haddad,0.9
+WO-10005,SG-15,corrective,2023-12-02T00:10,2023-12-02T03:55,"Valve will not open, iced up",valve_freeze,M. Haddad,5.1
+WO-10006,SG-14,corrective,2023-12-10T13:15,2023-12-10T15:35,Burst hose at hydrant connection,hose_burst,M. Haddad,1.9
+WO-10007,Gun #23,corrective,2023-12-14T21:20,2023-12-14T22:50,"Hose split at coupling, water spraying",,J. Lindqvist,2.6
+WO-10009,gun 21,corrective,2023-12-21T06:50,2023-12-21T07:50,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,0.8
+WO-10010,gun 6,corrective,2023-12-21T21:10,2023-12-21T22:05,"Uneven spray pattern, wet snow",nozzle_clog,L. Ferreira,1.8
+WO-10011,SG23,corrective,2023-12-25T20:35,2023-12-25T22:45,"Valve will not open, iced up",valve_freeze,T. Brennan,1.8
+WO-10013,CL-05,corrective,2023-12-28T08:30,2023-12-28T16:55,Service brake slow to engage on daily stop test,brake_fault,R. Okafor,6.7
+WO-10014,SG-15,corrective,2024-01-02T05:45,2024-01-02T08:00,Several nozzles plugged with sediment,,A. Moreau,2.1
+WO-10015,chair 2,corrective,2024-01-07T08:15,2024-01-07T11:20,Rollback of about 1 m on restart after e-stop,,A. Moreau,4.9
+WO-10017,gun 6,corrective,2024-01-14T03:40,2024-01-14T07:50,"Drain valve froze, gun will not start",valve_freeze,J. Lindqvist,2.5
+WO-10018,CL-05,corrective,2024-01-16T14:00,2024-01-20T05:30,Bullwheel bearing running hot,bullwheel_bearing,A. Moreau,11.8
+WO-10019,SC-01,corrective,2024-01-20T21:10,2024-01-21T06:10,Overheating on long grooming shifts,engine_overheat,K. Tanaka,7.8
+WO-10021,SG-10,corrective,2024-02-01T20:15,2024-02-02T02:05,"Valve will not open, iced up",valve_freeze,K. Tanaka,5.8
+WO-10022,CL-02,corrective,2024-02-05T14:10,2024-02-05T23:00,"Brake fault alarm on drive panel, lift stopped 20 min",brake_fault,A. Moreau,8.3
+WO-10023,SG-06,corrective,2024-02-08T02:30,2024-02-08T04:25,"Nozzles clogged, poor spray pattern",,J. Lindqvist,1.7
+WO-10025,SG-06,corrective,2024-02-18T11:40,2024-02-18T16:00,Water valve frozen shut overnight,valve_freeze,S. Novak,3.5
+WO-10026,SG-22,corrective,2024-02-21T21:15,2024-02-21T22:30,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,0.8
+WO-10027,SG-09,corrective,2024-03-04T02:10,2024-03-04T04:45,"Uneven spray pattern, wet snow",nozzle_clog,M. Haddad,1.9
+WO-10029,SC-07,,2024-03-17T06:50,2024-03-17T10:50,Hydraulic oil leaking from blade cylinder,hydraulic_leak,L. Ferreira,3.4
+WO-10030,CL-06,corrective,2024-03-17T14:30,2024-03-20T05:55,Oil sample from gearbox shows metal particles,gearbox_wear,M. Haddad,13.3
+WO-10031,CL-04,corrective,2024-03-30T11:15,2024-03-31T01:30,Gearbox whining under load,,R. Okafor,13.8
+WO-10033,SC-07,corrective,2024-04-01T16:35,2024-04-01T04:35,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,S. Novak,5.6
+WO-10034,cl 03,corrective,2024-04-07T14:10,2024-04-09T10:55,Bullwheel bearing running hot,,K. Tanaka,13.0
+WO-10035,SC6,corrective,2024-04-17T09:25,2024-04-17T13:15,Overheating on long grooming shifts,engine_overheat,A. Moreau,6.0
+WO-10037,4,corrective,2024-04-27T18:00,2024-04-28T03:45,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,R. Okafor,11.8
+WO-10038,snow gun 16,preventive,2024-05-02T07:05,2024-05-02T12:15,Pre-season check and pressure test,,S. Novak,4.6
+WO-10039,SG20,preventive,2024-05-19T09:15,2024-05-19T13:05,End-of-season drain and store,,J. Lindqvist,3.5
+WO-10041,SG-18,preventive,2024-05-28T07:45,2024-05-28T11:50,Pre-season check and pressure test,,T. Brennan,3.4
+WO-10042,CL-05,preventive,2024-05-31T10:10,2024-05-31T16:00,Regulatory load test,,M. Haddad,4.9
+WO-10043,gun 22,preventive,2024-06-12T10:15,2024-06-12T14:25,End-of-season drain and store,,M. Haddad,4.1
+WO-10045,SG-08,preventive,2024-06-13T09:10,2024-06-13T11:50,End-of-season drain and store,,R. Okafor,2.1
+WO-10046,SG-15,preventive,2024-06-17T10:45,2024-06-17T12:45,Pre-season check and pressure test,,R. Okafor,1.6
+WO-10047,gun 22,preventive,2024-06-24T07:30,2024-06-24T13:20,End-of-season drain and store,,K. Tanaka,5.3
+WO-10049,SG-24,preventive,2024-06-24T07:30,2024-06-24T11:10,Pre-season check and pressure test,,J. Lindqvist,3.7
+WO-10050,SC-07,preventive,2024-07-02T08:05,2024-07-02T14:55,End-of-season inspection,,M. Haddad,6.0
+WO-10051,SG-19,preventive,2024-07-03T10:50,2024-07-03T13:40,End-of-season drain and store,,L. Ferreira,2.6
+WO-10053,CL-03,corrective,2024-07-10T10:55,2024-07-13T12:50,Haul rope diameter reduced near splice,haul_rope_wear,T. Brennan,0
+WO-10054,SC-03,preventive,2024-07-11T10:00,2024-07-11T15:35,Pre-season service,,A. Moreau,5.0
+WO-10055,CL-02,preventive,2024-07-13T10:55,2024-07-13T16:35,Scheduled annual inspection,,K. Tanaka,5.1
+WO-10057,CL-04,corrective,2024-07-14T09:35,2024-07-13T17:35,Service brake slow to engage on daily stop test,brake_fault,R. Okafor,5.9
+WO-10058,5,corrective,2024-07-15T15:15,2024-07-16T08:15,Gearbox whining under load,gearbox_wear,J. Lindqvist,25.1
+WO-10059,Cat 1,preventive,2024-07-19T08:05,2024-07-19T14:10,Pre-season service,,R. Okafor,5.5
+WO-10061,Base Camp Quad,corrective,2024-07-20T12:10,2024-07-20T17:05,Stopping distance over limit on morning check,brake_fault,M. Haddad,4.4
+WO-10062,SG-01,preventive,2024-08-04T07:20,2024-08-04T10:50,End-of-season drain and store,,A. Moreau,2.9
+WO-10063,SC-08,preventive,2024-08-04T09:05,2024-08-04T13:40,Pre-season service,,J. Lindqvist,3.8
+WO-10065,SC-01,preventive,2024-08-14T08:45,2024-08-14T11:05,End-of-season inspection,,K. Tanaka,2.3
+WO-10066,SG-06,preventive,2024-08-14T09:30,2024-08-14T16:30,End-of-season drain and store,,M. Haddad,6.2
+WO-10067,chair 5,corrective,2024-08-15T09:05,2024-08-18T02:00,Bullwheel bearing running hot,bullwheel_bearing,T. Brennan,27.6
+WO-10069,Snowcat 2,preventive,2024-08-16T09:10,2024-08-16T13:30,Annual 500 h service,,T. Brennan,4.0
+WO-10070,SG-25,preventive,2024-08-18T07:20,2024-08-18T12:45,Pre-season check and pressure test,,L. Ferreira,4.4
+WO-10071,SC-01,preventive,2024-08-22T07:05,2024-08-22T14:50,Annual 500 h service,,R. Okafor,7.5
+WO-10073,CL-05,corrective,2024-08-24T03:25,2024-08-23T21:25,Stopping distance over limit on morning check,brake_fault,R. Okafor,4.8
+WO-10074,same as last time,corrective,2024-09-03T15:00,2024-09-04T09:55,Gearbox whining under load,gearbox_wear,R. Okafor,12.4
+WO-10075,SG-05,preventive,2024-09-05T08:30,2024-09-05T15:40,End-of-season drain and store,,T. Brennan,7.0
+WO-10077,CL-02,corrective,2024-09-06T10:05,2024-09-06T15:55,"Brake fault alarm on drive panel, lift stopped 20 min",brake_fault,S. Novak,
+WO-10078,SG-23,preventive,2024-09-08T07:35,2024-09-08T12:00,Pre-season check and pressure test,,M. Haddad,3.9
+WO-10079,SG-09,preventive,2024-09-11T08:05,2024-09-11T12:40,End-of-season drain and store,,J. Lindqvist,4.4
+WO-10081,SG-10,preventive,2024-09-12T10:35,2024-09-12T16:20,End-of-season drain and store,,A. Moreau,5.6
+WO-10082,SG-11,preventive,2024-09-20T07:10,2024-09-20T09:15,End-of-season drain and store,,T. Brennan,1.7
+WO-10083,SG-02,preventive,2024-09-20T09:20,2024-09-20T12:45,Pre-season check and pressure test,,S. Novak,2.8
+WO-10085,SG25,preventive,2024-09-22T07:30,2024-09-22T11:05,End-of-season drain and store,,T. Brennan,3.2
+WO-10086,SG-20,preventive,2024-09-27T07:40,2024-09-27T13:55,Pre-season check and pressure test,,T. Brennan,5.8
+WO-10087,SG18,preventive,2024-09-27T08:25,2024-09-27T12:55,End-of-season drain and store,,M. Haddad,4.5
+WO-10089,SG-12,preventive,2024-09-29T07:10,2024-09-29T11:15,End-of-season drain and store,,M. Haddad,3.4
+WO-10090,SC-03,preventive,2024-10-02T10:25,2024-10-02T15:15,End-of-season inspection,,K. Tanaka,4.4
+WO-10091,SC-05,preventive,2024-10-18T10:45,2024-10-18T16:10,Pre-season service,,K. Tanaka,5.4
+WO-10093,SG-20,corrective,2024-11-06T02:05,2024-11-06T03:00,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,0.7
+WO-10094,SG-18,corrective,2024-11-06T15:40,2024-11-06T17:20,Water valve frozen shut overnight,valve_freeze,T. Brennan,1.5
+WO-10095,snow gun 19,corrective,2024-11-08T02:35,2024-11-08T03:15,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,0.4
+WO-10097,SG-15,corrective,2024-11-13T10:05,2024-11-13T14:50,Water valve frozen shut overnight,,K. Tanaka,3.2
+WO-10098,SG-18,corrective,2024-11-15T20:10,2024-11-15T21:20,"Nozzles clogged, poor spray pattern",,A. Moreau,0.9
+WO-10099,SG-24,corrective,2024-11-21T20:15,2024-11-21T21:35,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,1.2
+WO-10101,SG-21,corrective,2024-11-26T05:30,2024-11-26T07:15,Several nozzles plugged with sediment,nozzle_clog,J. Lindqvist,1.2
+WO-10102,gun 13,corrective,2024-11-28T18:45,2024-11-28T22:40,Supply hose burst at hydrant,hose_burst,J. Lindqvist,3.1
+WO-10103,SC-03,corrective,2024-12-08T18:45,2024-12-08T22:40,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,S. Novak,
+WO-10105,SG25,corrective,2024-12-12T07:50,2024-12-12T09:55,"Uneven spray pattern, wet snow",nozzle_clog,R. Okafor,1.8
+WO-10106,SC-08,corrective,2024-12-15T16:05,2024-12-16T00:05,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,A. Moreau,6.3
+WO-10107,SC-04,corrective,2024-12-15T23:35,2024-12-16T03:35,"Engine temp warning on long climb, coolant low",engine_overheat,S. Novak,2.7
+WO-10109,Gun #7,corrective,2024-12-17T00:35,2024-12-17T03:15,Several nozzles plugged with sediment,nozzle_clog,S. Novak,2.3
+WO-10110,see notes,corrective,2024-12-22T15:10,2024-12-22T16:30,Several nozzles plugged with sediment,nozzle_clog,L. Ferreira,0.8
+WO-10111,cl 02,corrective,2024-12-23T13:30,2024-12-25T18:15,Knocking from bullwheel at top terminal,bullwheel_bearing,J. Lindqvist,12.6
+WO-10113,snow gun 25,corrective,2025-01-02T05:55,2025-01-02T08:35,"Hose split at coupling, water spraying",hose_burst,J. Lindqvist,3.4
+WO-10114,SG-09,corrective,2025-01-13T05:35,2025-01-13T08:10,"Uneven spray pattern, wet snow",nozzle_clog,J. Lindqvist,1.7
+WO-10115,SG-21,corrective,2025-01-18T23:20,2025-01-19T00:45,"Uneven spray pattern, wet snow",nozzle_clog,K. Tanaka,2.5
+WO-10116,SG-21,corrective,2025-01-18T23:25,2025-01-19T00:45,"Uneven spray pattern, wet snow",nozzle_clog,T. Brennan,2.5
+WO-10117,snow gun 14,corrective,2025-01-29T10:20,2025-01-29T12:40,"Drain valve froze, gun will not start",valve_freeze,L. Ferreira,2.1
+WO-10118,SG-18,corrective,2025-01-29T16:55,2025-01-29T21:55,Water valve frozen shut overnight,valve_freeze,A. Moreau,6.6
+WO-10119,SG-18,corrective,2025-01-29T19:10,2025-01-29T21:55,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,2.6
+WO-10120,SG-18,corrective,2025-01-29T19:10,2025-01-29T21:55,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,2.6
+WO-10121,CL-05,corrective,2025-02-02T16:55,2025-02-03T02:10,Motor will not come up to speed,drive_motor_fault,J. Lindqvist,6.2
+WO-10122,SG23,corrective,2025-02-03T23:55,2025-02-04T01:10,Burst hose at hydrant connection,hose_burst,L. Ferreira,2.3
+WO-10123,SG-26,corrective,2025-02-08T07:50,2025-02-08T08:40,"Uneven spray pattern, wet snow",,A. Moreau,0.5
+WO-10125,snow gun 9,corrective,2025-02-11T03:50,2025-02-11T05:40,Several nozzles plugged with sediment,nozzle_clog,S. Novak,
+WO-10126,SG-14,corrective,2025-02-11T13:00,2025-02-11T17:15,"Drain valve froze, gun will not start",valve_freeze,A. Moreau,3.2
+WO-10127,CL-05,corrective,2025-02-13T12:15,2025-02-14T01:50,Bullwheel bearing running hot,bullwheel_bearing,M. Haddad,9.4
+WO-10129,1,corrective,2025-02-18T15:30,2025-02-18T22:15,Motor will not come up to speed,drive_motor_fault,K. Tanaka,10.6
+WO-10130,gun 26,corrective,2025-02-24T17:40,2025-02-24T19:55,Several nozzles plugged with sediment,nozzle_clog,,4.0
+WO-10131,SG-26,corrective,2025-03-07T00:15,2025-03-07T03:05,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,
+WO-10133,SC-05,corrective,2025-03-07T14:50,2025-03-08T01:30,"Hydraulic pressure dropping, reservoir low",,K. Tanaka,20.7
+WO-10134,unknown,corrective,2025-03-09T11:15,2025-03-10T05:00,Missing cleat on right track,,K. Tanaka,22.6
+WO-10135,SG-07,corrective,2025-03-13T23:35,2025-03-14T00:30,Several nozzles plugged with sediment,nozzle_clog,,0.8
+WO-10137,CL-06,corrective,2025-03-17T14:50,2025-03-20T13:40,Bullwheel bearing running hot,bullwheel_bearing,L. Ferreira,13.4
+WO-10138,SC-05,corrective,2025-03-19T07:55,2025-03-19T18:40,"Leak at tiller hose fitting, oil on snow",,K. Tanaka,8.4
+WO-10139,SC-06,corrective,25/03/2025 21:50,2025-03-25T23:50,Hydraulic oil leaking from blade cylinder,hydraulic_leak,M. Haddad,3.1
+WO-10141,CL-04,corrective,2025-03-31T10:40,2025-03-31T18:50,Service brake slow to engage on daily stop test,,T. Brennan,
+WO-10142,SC-04,corrective,2025-04-08T08:35,2025-04-08T12:10,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,K. Tanaka,3.3
+WO-10143,SC3,corrective,2025-04-10T22:50,2025-04-11T08:45,Hydraulic oil leaking from blade cylinder,hydraulic_leak,M. Haddad,16.3
+WO-10145,CL-05,corrective,2025-04-12T12:50,2025-04-15T08:30,Oil sample from gearbox shows metal particles,gearbox_wear,S. Novak,21.7
+WO-10146,Snowcat 7,corrective,2025-04-23T14:20,2025-04-23T17:00,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,L. Ferreira,4.2
+WO-10147,CL-03,preventive,2025-05-02T08:15,2025-05-02T13:35,Scheduled annual inspection,,S. Novak,4.8
+WO-10149,Gun #10,preventive,2025-05-05T10:10,2025-05-05T16:25,Pre-season check and pressure test,,J. Lindqvist,6.2
+WO-10150,SG-04,preventive,2025-05-08T08:55,2025-05-08T12:55,End-of-season drain and store,,M. Haddad,3.3
+WO-10151,SG-25,preventive,2025-05-14T10:35,2025-05-14T13:50,Pre-season check and pressure test,,J. Lindqvist,3.1
+WO-10153,SG-07,preventive,2025-05-17T10:10,2025-05-17T14:40,Pre-season check and pressure test,,L. Ferreira,4.5
+WO-10154,SC-03,preventive,2025-05-31T10:45,2025-05-31T14:30,Pre-season service,,J. Lindqvist,3.0
+WO-10155,gun 24,preventive,2025-06-04T08:45,2025-06-04T16:45,Pre-season check and pressure test,,M. Haddad,6.5
+WO-10157,CL-02,corrective,2025-06-25T08:05,2025-06-25T20:55,Grinding gear noise at full speed,gearbox_wear,R. Okafor,8.4
+WO-10158,SG-15,preventive,2025-07-07T09:15,2025-07-07T13:25,End-of-season drain and store,,K. Tanaka,3.7
+WO-10159,groomer 8,preventive,2025-07-09T07:15,2025-07-09T11:35,Annual 500 h service,,K. Tanaka,4.2
+WO-10161,SC-07,preventive,2025-07-18T07:25,2025-07-18T15:00,Pre-season service,,A. Moreau,7.3
+WO-10162,gun 2,preventive,2025-07-28T10:15,2025-07-28T15:40,End-of-season drain and store,,M. Haddad,4.8
+WO-10163,Gun #15,preventive,2025-07-30T07:30,2025-07-30T12:45,End-of-season drain and store,,A. Moreau,5.2
+WO-10165,SG-08,preventive,2025-07-31T09:55,2025-07-31T14:05,End-of-season drain and store,,A. Moreau,3.5
+WO-10166,SG-20,preventive,2025-08-01T09:55,2025-08-01T12:35,End-of-season drain and store,,K. Tanaka,2.2
+WO-10167,CL-01,preventive,2025-08-07T07:45,2025-08-07T12:55,Regulatory load test,,T. Brennan,4.9
+WO-10169,groomer 1,preventive,2025-08-15T07:25,2025-08-15T11:35,Pre-season service,,L. Ferreira,3.9
+WO-10170,Snowcat 7,preventive,2025-08-18T10:00,2025-08-18T12:35,Annual 500 h service,,J. Lindqvist,2.2
+WO-10171,SG-09,preventive,2025-08-21T07:45,2025-08-21T11:50,End-of-season drain and store,,A. Moreau,3.9
+WO-10173,SC-06,preventive,2025-08-25T07:10,2025-08-25T15:00,Pre-season service,,L. Ferreira,7.7
+WO-10174,SG-16,preventive,2025-09-06T08:40,2025-09-06T12:00,End-of-season drain and store,,S. Novak,3.2
+WO-10175,gun 14,preventive,2025-09-09T10:30,2025-09-09T12:45,End-of-season drain and store,,J. Lindqvist,2.2
+WO-10177,SG-26,preventive,2025-09-14T09:40,2025-09-14T13:00,Pre-season check and pressure test,,M. Haddad,3.0
+WO-10178,CL-04,preventive,2025-09-27T08:50,2025-09-27T16:15,Regulatory load test,,R. Okafor,6.1
+WO-10179,SG-13,preventive,2025-09-29T09:10,2025-09-29T14:55,Pre-season check and pressure test,,L. Ferreira,5.6
+WO-10181,SC-01,preventive,2025-09-29T10:35,2025-09-29T18:20,End-of-season inspection,,L. Ferreira,7.7
+WO-10182,SG-10,preventive,2025-10-04T10:30,2025-10-04T16:25,End-of-season drain and store,,J. Lindqvist,5.4
+WO-10183,SC-06,preventive,2025-10-08T10:45,2025-10-08T16:45,End-of-season inspection,,J. Lindqvist,4.8
+WO-10185,gun 15,preventive,2025-10-11T07:40,2025-10-11T11:20,Pre-season check and pressure test,,K. Tanaka,3.4
+WO-10186,CL-06,preventive,2025-10-17T07:20,2025-10-17T10:05,Scheduled annual inspection,,R. Okafor,2.2
+WO-10187,SG-01,preventive,2025-10-22T07:00,2025-10-22T13:45,End-of-season drain and store,,T. Brennan,5.5
+WO-10189,SC-03,preventive,2025-10-27T07:50,2025-10-27T14:50,End-of-season inspection,,K. Tanaka,6.5
+WO-10190,gun 17,corrective,2025-11-05T13:20,2025-11-05T17:35,"Drain valve froze, gun will not start",,J. Lindqvist,6.1
+WO-10191,SG-25,corrective,2025-11-11T02:20,2025-11-11T07:15,"Drain valve froze, gun will not start",valve_freeze,J. Lindqvist,4.4
+WO-10193,SG-25,corrective,2025-11-11T16:05,2025-11-11T18:10,Several nozzles plugged with sediment,nozzle_clog,A. Moreau,380
+WO-10194,SG24,corrective,2025-11-15T15:15,2025-11-15T17:50,Water valve frozen shut overnight,valve_freeze,A. Moreau,2.0
+WO-10195,SG-20,,2025-11-17T03:25,2025-11-17T07:15,Supply hose burst at hydrant,hose_burst,J. Lindqvist,5.5
+WO-10197,SG-03,corrective,2025-11-20T01:35,2025-11-20T03:40,"Hose split at coupling, water spraying",hose_burst,M. Haddad,1.4
+WO-10198,SG-09,corrective,2025-12-01T09:15,2025-12-01T12:35,"Drain valve froze, gun will not start",valve_freeze,M. Haddad,3.0
+WO-10199,cat #4,corrective,2025-12-07T15:00,2025-12-07T17:25,"Leak at tiller hose fitting, oil on snow",hydraulic_leak,M. Haddad,1.4
+WO-10201,SG-13,corrective,2025-12-15T05:15,2025-12-15T07:35,Water valve frozen shut overnight,,R. Okafor,3.3
+WO-10202,Lift 6,corrective,2025-12-22T14:55,2025-12-23T01:05,Oil sample from gearbox shows metal particles,gearbox_wear,M. Haddad,9.8
+WO-10203,SG-02,corrective,2025-12-26T01:05,2025-12-26T06:45,"Valve will not open, iced up",valve_freeze,K. Tanaka,7.6
+WO-10205,SG-24,corrective,2026-01-04T03:05,2026-01-04T04:30,"Uneven spray pattern, wet snow",nozzle_clog,K. Tanaka,1.0
+WO-10206,SG-11,corrective,2026-01-05T18:10,2026-01-05T19:55,"Uneven spray pattern, wet snow",nozzle_clog,K. Tanaka,1.4
+WO-10207,SG-19,corrective,2026-01-07T15:50,2026-01-07T17:20,Several nozzles plugged with sediment,,A. Moreau,1.2
+WO-10209,SG-22,corrective,2026-01-09T20:50,2026-01-09T22:25,"Uneven spray pattern, wet snow",nozzle_clog,L. Ferreira,1.6
+WO-10210,Gun #20,corrective,2026-01-13T02:50,2026-01-13T04:10,Supply hose burst at hydrant,,L. Ferreira,1.3
+WO-10211,SG-05,corrective,2026-01-13T18:10,2026-01-13T19:10,"Nozzles clogged, poor spray pattern",nozzle_clog,S. Novak,0.8
+WO-10213,snow gun 10,corrective,2026-01-18T17:20,2026-01-18T18:15,"Nozzles clogged, poor spray pattern",nozzle_clog,J. Lindqvist,0.8
+WO-10214,SG-11,corrective,2026-01-21T23:20,2026-01-22T03:50,"Hose split at coupling, water spraying",hose_burst,J. Lindqvist,3h48
+WO-10215,Base Camp Quad,corrective,2026-01-24T11:00,2026-01-25T09:35,Drive trip on overcurrent during morning start,drive_motor_fault,M. Haddad,10.0
+WO-10217,SC-04,corrective,2026-01-25T13:35,2026-01-25T22:25,"Radiator packed with snow, overheat alarm",engine_overheat,R. Okafor,14.0
+WO-10218,SG-03,corrective,2026-01-25T20:20,2026-01-25T23:15,"Nozzles clogged, poor spray pattern",,A. Moreau,2.6
+WO-10219,SG-22,corrective,2026-02-03T07:55,2026-02-03T12:40,Burst hose at hydrant connection,,S. Novak,4.2
+WO-10221,SG-16,corrective,2026-02-05T10:25,2026-02-05T11:50,Several nozzles plugged with sediment,,R. Okafor,2.1
+WO-10222,CL-06,corrective,2026-02-08T08:10,2026-02-12T06:10,Knocking from bullwheel at top terminal,bullwheel_bearing,K. Tanaka,23.9
+WO-10223,SG-16,corrective,2026-02-10T09:35,2026-02-10T10:25,"Nozzles clogged, poor spray pattern",nozzle_clog,K. Tanaka,1.1
+WO-10225,SG-21,corrective,2026-02-13T06:55,2026-02-13T09:15,Supply hose burst at hydrant,hose_burst,L. Ferreira,1.8
+WO-10225,SG-21,corrective,2026-02-13T06:55,2026-02-13T09:15,Supply hose burst at hydrant,hose_burst,L. Ferreira,1.8
+WO-10226,Snowcat 4,corrective,2026-03-07T03:00,2026-03-07T06:45,"Radiator packed with snow, overheat alarm",,L. Ferreira,2.9
+WO-10227,SG-16,corrective,2026-03-09T16:45,2026-03-09T19:25,Supply hose burst at hydrant,hose_burst,L. Ferreira,4.2
+WO-10229,SG-02,corrective,2026-03-11T17:05,2026-03-11T19:00,"Nozzles clogged, poor spray pattern",nozzle_clog,J. Lindqvist,3.6
+WO-10230,SC-02,corrective,2026-03-12T10:50,2026-03-12T16:00,"Radiator packed with snow, overheat alarm",engine_overheat,K. Tanaka,3.9
+WO-10231,SG-04,corrective,2026-03-12T18:10,2026-03-12T19:55,Several nozzles plugged with sediment,,T. Brennan,
+WO-10233,CL-02,corrective,2026-03-21T14:55,2026-03-21T17:30,Stopping distance over limit on morning check,brake_fault,S. Novak,
+WO-10234,Cat 7,corrective,2026-03-24T12:05,2026-03-24T19:10,"Radiator packed with snow, overheat alarm",engine_overheat,M. Haddad,5.9
+WO-10235,SC-07,corrective,2026-03-31T06:50,2026-03-31T14:45,Hydraulic oil leaking from blade cylinder,hydraulic_leak,K. Tanaka,5.6
+WO-10237,SC-03,corrective,2026-04-06T12:40,2026-04-06T20:55,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,R. Okafor,5.6
+WO-10238,SC-02,corrective,2026-04-13T05:30,2026-04-13T13:10,"Hydraulic pressure dropping, reservoir low",hydraulic_leak,K. Tanaka,6.6
+WO-10239,SG-01,preventive,2026-05-11T07:30,2026-05-11T13:50,End-of-season drain and store,,S. Novak,5.9
+WO-10241,SC-05,preventive,2026-05-14T07:15,2026-05-14T13:15,End-of-season inspection,,M. Haddad,5.4
+WO-10242,SG-10,preventive,2026-05-15T08:55,2026-05-15T11:55,End-of-season drain and store,,S. Novak,2.4
+WO-10243,SC-06,preventive,2026-05-19T09:25,2026-05-19T15:35,Pre-season service,,S. Novak,5.6
+WO-10245,SG-12,preventive,2026-05-25T08:00,2026-05-25T10:40,Pre-season check and pressure test,,L. Ferreira,2.1
+WO-10246,SG23,preventive,2026-05-28T09:50,2026-05-28T13:35,Pre-season check and pressure test,,A. Moreau,3.4
+WO-10247,SG-01,preventive,2026-06-01T09:10,2026-06-01T12:55,End-of-season drain and store,,K. Tanaka,3.3
+WO-10249,CL-04,preventive,2026-06-08T10:55,2026-06-08T13:10,Routine lubrication of sheaves,,A. Moreau,2.2
+WO-10250,Gun #10,preventive,2026-06-25T10:00,2026-06-25T17:10,Pre-season check and pressure test,,J. Lindqvist,6.7
+WO-10251,CL-02,corrective,2026-06-26T16:05,2026-06-27T02:35,Drive trip on overcurrent during morning start,drive_motor_fault,S. Novak,
+WO-10253,SG-24,preventive,2026-06-30T08:50,2026-06-30T11:10,End-of-season drain and store,,K. Tanaka,2.2
+WO-10254,CL-04,preventive,2026-07-01T09:20,2026-07-01T11:25,Regulatory load test,,T. Brennan,2.1
+WO-10255,SC-05,preventive,2026-07-04T10:10,2026-07-04T14:25,Pre-season service,,L. Ferreira,4.2
+WO-10257,cat #5,preventive,2026-07-10T07:25,2026-07-10T13:40,End-of-season inspection,,L. Ferreira,5.0
+WO-10258,gun 13,preventive,2026-07-18T07:25,2026-07-18T10:55,Pre-season check and pressure test,,R. Okafor,3.4
+WO-10259,CL-04,corrective,2026-07-23T11:05,2062-07-24T08:30,Motor will not come up to speed,drive_motor_fault,T. Brennan,12.4
+WO-10261,Gun #19,preventive,2026-07-29T10:05,2026-07-29T14:10,End-of-season drain and store,,L. Ferreira,4.0
+WO-10262,SG-17,preventive,2026-07-31T07:40,2026-07-31T11:10,End-of-season drain and store,,S. Novak,2.9
+WO-10263,CL-03,corrective,2026-08-05T15:45,2026-08-09T06:20,Haul rope diameter reduced near splice,haul_rope_wear,J. Lindqvist,21.4
+WO-10265,CL-06,corrective,2026-08-12T08:40,2026-08-12T20:15,Motor will not come up to speed,drive_motor_fault,T. Brennan,9.7
+WO-10266,SG-25,preventive,2026-08-12T10:45,2026-08-12T13:15,Pre-season check and pressure test,,S. Novak,2.1
+WO-10267,SG-19,preventive,2026-08-17T07:40,2026-08-17T13:25,End-of-season drain and store,,A. Moreau,5.0
+WO-10269,CL-02,preventive,2026-08-22T10:35,2026-08-22T17:00,Scheduled annual inspection,,T. Brennan,5.4
+WO-10270,chair 2,corrective,2026-08-28T09:30,2026-08-28T16:55,Drive trip on overcurrent during morning start,drive_motor_fault,R. Okafor,13.8
+WO-10271,SG20,preventive,2026-09-15T07:30,2026-09-15T12:15,Pre-season check and pressure test,,M. Haddad,4.0
+WO-10273,SG-09,preventive,2026-09-15T07:45,2026-09-15T11:25,Pre-season check and pressure test,,K. Tanaka,3.1
+WO-10274,CL4,corrective,2026-09-15T16:40,2026-09-16T01:45,"Brake fault alarm on drive panel, lift stopped 20 min",,L. Ferreira,7.7
+WO-10275,CL-01,corrective,2026-09-18T14:50,2026-09-20T17:55,"Low rumble at bullwheel, bearing suspected",bullwheel_bearing,R. Okafor,10.1
+WO-10277,SC-07,preventive,2026-10-03T09:35,2026-10-03T12:45,Annual 500 h service,,T. Brennan,2.8
+WO-10278,CL-03,preventive,2026-10-15T07:25,2026-10-15T13:55,Scheduled annual inspection,,M. Haddad,6.2
+WO-10279,CL-03,preventive,2026-10-16T09:50,2026-10-16T12:10,Regulatory load test,,J. Lindqvist,2.0
+WO-10281,SG-15,preventive,2026-10-19T07:40,2026-10-19T13:40,End-of-season drain and store,,A. Moreau,5.5
