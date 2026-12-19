@@ -73,7 +73,7 @@ def test_every_source_loads_every_row(data):
 
 def test_the_data_matches_the_documented_size_and_period(data):
     counts = data.planted["counts"]
-    assert 250 <= counts["work_orders"] <= 350, data
+    assert 150 <= counts["work_orders"] <= 240, data
     assert counts["preventive_work_orders"] > 0, data
     for work_order in data.dataset.work_orders:
         for moment in (work_order.reported_at, work_order.completed_at):

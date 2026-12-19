@@ -78,9 +78,10 @@ class FailureProfile:
     abnormal_metrics: list[tuple[str, str]] = field(default_factory=list)  # (metric, "high" | "low")
 
 
+# The base counts are invented for the demo, not measured from real equipment.
 FAILURE_PROFILES: dict[str, FailureProfile] = {
     "brake_fault": FailureProfile(
-        "chairlift", 18, (2, 10),
+        "chairlift", 9, (2, 10),
         ["Service brake slow to engage on daily stop test",
          "Rollback of about 1 m on restart after e-stop",
          "Stopping distance over limit on morning check",
@@ -89,7 +90,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("motor_current_a", "high")],
     ),
     "gearbox_wear": FailureProfile(
-        "chairlift", 9, (8, 72),
+        "chairlift", 7, (8, 72),
         ["Gearbox whining under load",
          "Oil sample from gearbox shows metal particles",
          "Grinding gear noise at full speed"],
@@ -105,7 +106,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("vibration_mm_s", "high")],
     ),
     "drive_motor_fault": FailureProfile(
-        "chairlift", 14, (3, 24),
+        "chairlift", 7, (3, 24),
         ["Drive trip on overcurrent during morning start",
          "Main motor running hot, VFD fault code",
          "Motor will not come up to speed"],
@@ -120,7 +121,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("vibration_mm_s", "high")],
     ),
     "hydraulic_leak": FailureProfile(
-        "snowcat", 28, (2, 12),
+        "snowcat", 14, (2, 12),
         ["Hydraulic oil leaking from blade cylinder",
          "Leak at tiller hose fitting, oil on snow",
          "Hydraulic pressure dropping, reservoir low"],
@@ -128,7 +129,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
          ("CAT-2103", "O-ring kit")],
     ),
     "engine_overheat": FailureProfile(
-        "snowcat", 16, (2, 10),
+        "snowcat", 8, (2, 10),
         ["Engine temp warning on long climb, coolant low",
          "Overheating on long grooming shifts",
          "Radiator packed with snow, overheat alarm"],
@@ -142,7 +143,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("CAT-2301", "Grouser bar"), ("CAT-2302", "Track belt section")],
     ),
     "nozzle_clog": FailureProfile(
-        "snow_gun", 60, (0.5, 3),
+        "snow_gun", 30, (0.5, 3),
         ["Nozzles clogged, poor spray pattern",
          "Several nozzles plugged with sediment",
          "Uneven spray pattern, wet snow"],
@@ -150,7 +151,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("water_pressure_bar", "high"), ("air_flow_m3_min", "low")],
     ),
     "valve_freeze": FailureProfile(
-        "snow_gun", 40, (1, 6),
+        "snow_gun", 20, (1, 6),
         ["Water valve frozen shut overnight",
          "Valve will not open, iced up",
          "Drain valve froze, gun will not start"],
@@ -158,7 +159,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("water_pressure_bar", "low"), ("air_flow_m3_min", "low")],
     ),
     "hose_burst": FailureProfile(
-        "snow_gun", 22, (1, 5),
+        "snow_gun", 11, (1, 5),
         ["Supply hose burst at hydrant",
          "Hose split at coupling, water spraying",
          "Burst hose at hydrant connection"],

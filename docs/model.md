@@ -226,8 +226,8 @@ never reads it; only tests do, to check each planted gap is found and counted co
 
 | Planted gap | Roughly |
 | --- | --- |
-| Free-text `asset_ref` | 15% of work orders, a few recurring variants per asset |
-| Missing `failure_mode`, symptom text has a matching keyword | 10% |
+| Free-text `asset_ref` | 30% of work orders, a few recurring variants per asset |
+| Missing `failure_mode`, symptom text has a matching keyword | 20% |
 | Parts issue with empty `work_order_id` | 12% |
 | Missing `labor_hours` or `technician` | 8% |
 | No sensor data for snowcats at all | missing source |
