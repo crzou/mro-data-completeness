@@ -19,7 +19,7 @@ working around it.
 
 ## 2. The domain: Powder Ridge ski resort (synthetic)
 
-40 assets, about 300 work orders over three seasons (2023-11-01 to 2026-10-31).
+40 assets, about 200 work orders over three seasons (2023-11-01 to 2026-10-31).
 
 | Asset type | IDs | Failure modes |
 | --- | --- | --- |
@@ -226,8 +226,8 @@ never reads it; only tests do, to check each planted gap is found and counted co
 
 | Planted gap | Roughly |
 | --- | --- |
-| Free-text `asset_ref` | 15% of work orders, a few recurring variants per asset |
-| Missing `failure_mode`, symptom text has a matching keyword | 10% |
+| Free-text `asset_ref` | 30% of work orders, a few recurring variants per asset |
+| Missing `failure_mode`, symptom text has a matching keyword | 20% |
 | Parts issue with empty `work_order_id` | 12% |
 | Missing `labor_hours` or `technician` | 8% |
 | No sensor data for snowcats at all | missing source |

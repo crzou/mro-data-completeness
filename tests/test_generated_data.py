@@ -73,7 +73,7 @@ def test_every_source_loads_every_row(data):
 
 def test_the_data_matches_the_documented_size_and_period(data):
     counts = data.planted["counts"]
-    assert 250 <= counts["work_orders"] <= 350, data
+    assert 150 <= counts["work_orders"] <= 240, data
     assert counts["preventive_work_orders"] > 0, data
     for work_order in data.dataset.work_orders:
         for moment in (work_order.reported_at, work_order.completed_at):
@@ -113,7 +113,7 @@ def test_unparseable_values_become_none(data):
 def test_free_text_asset_refs_are_kept_as_typed_and_match_no_asset_id(data):
     asset_ids = {a.asset_id for a in data.dataset.assets}
     planted = data.planted["free_text_asset_ref"]
-    assert abs(len(planted) / data.planted["counts"]["work_orders"] - 0.15) < 0.01, data
+    assert abs(len(planted) / data.planted["counts"]["work_orders"] - 0.30) < 0.01, data
     for gap in planted:
         work_order = data.work_order(gap["work_order_id"])
         assert work_order.asset_ref == gap["asset_ref"], data
@@ -144,7 +144,7 @@ def test_some_free_text_refs_name_no_asset_at_all(data):
 def test_a_missing_failure_mode_is_none_and_the_symptom_has_a_keyword_for_the_true_mode(data):
     planted = data.planted["missing_failure_mode"]
     corrective = data.planted["counts"]["corrective_work_orders"]
-    assert abs(len(planted) / corrective - 0.10) < 0.01, data
+    assert abs(len(planted) / corrective - 0.20) < 0.01, data
     for gap in planted:
         work_order = data.work_order(gap["work_order_id"])
         assert work_order.work_type == "corrective" and work_order.failure_mode is None, data
