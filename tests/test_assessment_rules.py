@@ -194,10 +194,11 @@ def test_a_task_short_of_usable_events_asks_for_examples_even_when_there_are_eno
     assessment = assess(dataset(orders, [part_for(orders[0], "LFT-1101")]), tasks)
 
     assert scenario(assessment, "check_fix_held", "chairlift", "brake_fault").status == STATUS_READY
-    [item] = [c for c in assessment.collecting if "brake_fault" in c.title]
+    [item] = [c for c in assessment.collecting if "brake fault" in c.title]
     assert item.scenarios_blocked == [("plan_repair", "chairlift", "brake_fault")]
-    assert item.title == "Collect more examples of brake_fault on chairlift: 1 of 3 usable for plan_repair"
-    assert "plan_repair: 1 of 3 events usable (2 fail parts_linked)." in item.why_it_matters
+    assert item.title == "Collect more examples of brake fault on chairlift assets"
+    assert "needs 3 usable examples" in item.why_it_matters
+    assert "Plan repair has 1; 2 more events can't be used: no parts linked (2)." in item.why_it_matters
 
 
 def test_when_waiting_out_the_follow_up_is_enough_the_item_says_to_wait(tmp_path):
@@ -205,10 +206,9 @@ def test_when_waiting_out_the_follow_up_is_enough_the_item_says_to_wait(tmp_path
     orders = [work_order("WO-1", "CL-01", "brake_fault", 1), work_order("WO-2", "CL-01", "brake_fault", 360)]
     assessment = assess(dataset(orders, []), tasks_file(tmp_path, CHECK_FIX_HELD_ONLY, 2))
 
-    [item] = [c for c in assessment.collecting if "brake_fault" in c.title]
-    assert item.title == ("Wait for recent brake_fault repairs on chairlift to finish their follow-up: "
-                          "1 of 2 usable for check_fix_held")
-    assert "1 more event is still inside its 90-day follow-up window" in item.why_it_matters
+    [item] = [c for c in assessment.collecting if "brake fault" in c.title]
+    assert item.title == "Wait for recent brake fault repairs on chairlift assets to finish their follow-up"
+    assert "Check fix held has 1. 1 recent repair is still inside its 90-day follow-up window" in item.why_it_matters
     assert "bring this to 2, enough without new examples" in item.why_it_matters
 
 
@@ -216,8 +216,8 @@ def test_when_waiting_is_not_enough_the_item_asks_for_examples_and_counts_the_wa
     orders = [work_order("WO-1", "CL-01", "brake_fault", 1), work_order("WO-2", "CL-01", "brake_fault", 360)]
     assessment = assess(dataset(orders, []), tasks_file(tmp_path, CHECK_FIX_HELD_ONLY, 3))
 
-    [item] = [c for c in assessment.collecting if "brake_fault" in c.title]
-    assert item.title == "Collect more examples of brake_fault on chairlift: 1 of 3 usable for check_fix_held"
+    [item] = [c for c in assessment.collecting if "brake fault" in c.title]
+    assert item.title == "Collect more examples of brake fault on chairlift assets"
     assert "bring this to 2, still short of 3" in item.why_it_matters
 
 

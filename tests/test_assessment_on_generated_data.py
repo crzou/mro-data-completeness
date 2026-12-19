@@ -18,7 +18,7 @@ import pytest
 from generator.powder_ridge import generate
 from mro_completeness.assess import assess
 from mro_completeness.connectors import load_dataset
-from mro_completeness.domain import load_domain
+from mro_completeness.domain import in_words, load_domain
 from mro_completeness.fixes import (
     CHECK_CONFLICTING_TIMES,
     COLLECT_EXAMPLES,
@@ -215,7 +215,8 @@ def test_asset_types_with_no_sensor_source_are_needs_new_data_for_diagnose_and_g
         for key in diagnose:
             assert data.scenario(*key).status == STATUS_NEEDS_NEW_DATA, (data, key)
         [item] = [c for c in data.assessment.collecting
-                  if c.kind == COLLECT_SOURCE and asset_type in c.title and gap["source"] in c.title]
+                  if c.kind == COLLECT_SOURCE and in_words(asset_type) in c.title
+                  and in_words(gap["source"]) in c.title]
         assert sorted(item.scenarios_blocked) == sorted(diagnose), (data, item)
 
 
@@ -226,7 +227,7 @@ def test_rare_failure_modes_are_needs_new_data_for_every_task_and_get_a_collect_
         for key in keys:
             assert data.scenario(*key).status == STATUS_NEEDS_NEW_DATA, (data, key)
         [item] = [c for c in data.assessment.collecting
-                  if c.kind == COLLECT_EXAMPLES and gap["failure_mode"] in c.title]
+                  if c.kind == COLLECT_EXAMPLES and in_words(gap["failure_mode"]) in c.title]
         assert sorted(item.scenarios_blocked) == sorted(keys), (data, item)
 
 def test_every_needs_new_data_scenario_is_in_a_collecting_item_and_no_other_scenario_is(data):
@@ -236,13 +237,27 @@ def test_every_needs_new_data_scenario_is_in_a_collecting_item_and_no_other_scen
     assert blocked == needs_new_data, (data, blocked ^ needs_new_data)
 
 
-def test_collect_examples_titles_give_the_usable_count_of_every_scenario_they_block(data):
+def test_collect_examples_items_give_the_usable_count_of_every_scenario_they_block_once(data):
     for item in data.assessment.collecting:
         if item.kind != COLLECT_EXAMPLES:
             continue
-        stated = {task: int(count) for count, task in re.findall(rf"(\d+) of {MIN}(?: usable)? for (\w+)", item.title)}
-        assert stated == {key[0]: data.scenario(*key).usable_if_fixed for key in item.scenarios_blocked}, (
-            data, item.title)
+        stated = re.findall(r"(?<=\. )([A-Z][\w ]*) has (\d+)", item.why_it_matters)
+        expected = [(in_words(key[0]).capitalize(), str(data.scenario(*key).usable_if_fixed))
+                    for key in item.scenarios_blocked]
+        assert stated == expected, (data, item.why_it_matters)
+        assert not re.search(r"\d", item.title), (data, item.title)
+
+
+def test_text_written_for_the_user_has_no_identifiers_such_as_failure_mode_ids_or_field_names(data):
+    a = data.assessment
+    texts = [reason for _, reason in a.unplaced_events]
+    for item in [*a.cleaning_plan, *a.collecting]:
+        texts += [item.title, item.why_it_matters]
+    for fix in a.cleaning_plan:
+        for candidate in fix.candidates:
+            texts += candidate.evidence_for + candidate.evidence_against
+    identifiers = {found for text in texts for found in re.findall(r"\b\w+_\w+\b", text)}
+    assert identifiers == set(), data
 
 
 def test_collecting_items_are_ranked_by_the_number_of_scenarios_they_block(data):

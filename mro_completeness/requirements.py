@@ -33,6 +33,8 @@ class Settings:
 @dataclass(frozen=True)
 class Requirement:
     requirement_id: str
+    when_unmet: str
+    """What is wrong when an event fails this check, in the user's words."""
     why_the_agent_needs_this: str
     check: Callable[[Event, Settings, datetime], bool]
     """(event, settings, data_observed_until) -> passes."""
@@ -40,6 +42,8 @@ class Requirement:
     """When True, an event failing this check is excluded from the task's counts (only time fixes it)."""
     field_someone_can_look_up: str | None = None
     """The work order field a fill_from_records fix would supply, if any."""
+    field_in_words: str | None = None
+    """That field as the user reads it, where its name with spaces isn't plain enough."""
 
 
 TIMES_TO_CHECK = frozenset({"reported_at", "completed_at"})
@@ -73,18 +77,21 @@ def _recorded(field_name: str) -> Callable[[Event, Settings, datetime], bool]:
 REQUIREMENTS: dict[str, Requirement] = {r.requirement_id: r for r in [
     Requirement(
         "asset_linked",
+        "asset not identified",
         "The agent can only learn from a failure if it knows which asset failed, and so its type, "
         "history and sensors.",
         lambda event, settings, until: event.asset is not None,
     ),
     Requirement(
         "failure_mode_recorded",
+        "failure mode missing",
         "The failure mode is the answer the agent is trained and tested against; without it the event "
         "teaches nothing.",
         lambda event, settings, until: event.failure_mode is not None,
     ),
     Requirement(
         "symptom_recorded",
+        "symptom missing",
         "The symptom is what the agent starts from when diagnosing; without it there is no question to "
         "answer.",
         _recorded("symptom_text"),
@@ -92,34 +99,41 @@ REQUIREMENTS: dict[str, Requirement] = {r.requirement_id: r for r in [
     ),
     Requirement(
         "sensor_window_present",
+        "no sensor readings before the failure",
         "Readings before the failure let the agent tie a cause to measurable signals, not just words.",
         lambda event, settings, until: len(event.sensor_window) > 0,
     ),
     Requirement(
         "parts_linked",
+        "no parts linked",
         "To recommend parts, the agent must see which parts a real repair of this failure used.",
         lambda event, settings, until: len(event.parts) > 0,
     ),
     Requirement(
         "labor_recorded",
+        "labor hours missing",
         "To estimate effort and downtime, the agent must see how many hours the repair took.",
         _recorded("labor_hours"),
         field_someone_can_look_up="labor_hours",
     ),
     Requirement(
         "technician_recorded",
+        "technician missing",
         "To plan who does the work, and to ask the right person, the agent must see who did the repair.",
         _recorded("technician"),
         field_someone_can_look_up="technician",
     ),
     Requirement(
         "completion_recorded",
+        "completion time missing",
         "The follow-up window starts when the repair is done, so the agent needs a completion time.",
         _recorded("completed_at"),
         field_someone_can_look_up="completed_at",
+        field_in_words="completion time",
     ),
     Requirement(
         "times_consistent",
+        "times conflict",
         "A repair can't finish before the problem is reported, so one of the two times is probably wrong. "
         "The agent relies on both: the report time picks the sensor readings before the failure, and the "
         "completion time starts the follow-up window.",
@@ -127,6 +141,7 @@ REQUIREMENTS: dict[str, Requirement] = {r.requirement_id: r for r in [
     ),
     Requirement(
         "follow_up_observable",
+        "too recent to judge",
         "To see whether the same failure came back, the whole follow-up window after the repair must "
         "lie inside the data.",
         _follow_up_observable,
