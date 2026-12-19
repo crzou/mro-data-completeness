@@ -307,7 +307,7 @@ def _mode_candidate(mode: str, matches: dict[str, tuple[Event, dict[str, list[st
             for keyword in keywords:
                 by_keyword.setdefault(keyword, []).append(work_order_id)
     for keyword, ids in sorted(by_keyword.items()):
-        evidence_for.append(f"Symptom keyword '{keyword}' (rule for {mode} in failure_modes.toml) "
+        evidence_for.append(f"Symptom keyword '{keyword}' (rule for {mode} in the failure modes file) "
                             f"({_ids(sorted(set(ids)))})")
     linked = {w: e for w, (e, _) in matches.items() if e.asset is not None}
     unlinked = [w for w, (e, _) in matches.items() if e.asset is None]
@@ -652,7 +652,11 @@ def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
     types_with_records = {
         "sensor_readings": {index.assets_by_id[r.asset_id].asset_type
                             for r in index.dataset.sensor_readings if r.asset_id in index.assets_by_id},
-        "parts_issues": {domain.asset_type_of_part(p.part_number) for p in index.parts_issues},
+        # By part number, or by the work order the part is linked to: an asset type may have no prefix.
+        "parts_issues": ({domain.asset_type_of_part(p.part_number) for p in index.parts_issues}
+                         | {asset.asset_type for work_order_id in index.parts_by_work_order
+                            if (order := index.work_orders_by_id.get(work_order_id)) is not None
+                            and (asset := index.assets_by_id.get(order.asset_ref or "")) is not None}),
     }
     for asset_type in domain.asset_types:
         for requirement_id, source in SOURCE_FOR_REQUIREMENT.items():

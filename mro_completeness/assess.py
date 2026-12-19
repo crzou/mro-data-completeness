@@ -21,10 +21,16 @@ from mro_completeness.requirements import load_tasks
 from mro_completeness.scoring import count_scenarios, scenario_keys, status_of
 
 
-def assess(dataset: Dataset, tasks_file: Path | None = None) -> Assessment:
-    """Assess a dataset against the agent tasks in tasks_file (default: the packaged tasks.toml)."""
+def assess(dataset: Dataset, tasks_file: Path | None = None,
+           failure_modes_file: Path | None = None) -> Assessment:
+    """Assess a dataset against the agent tasks in tasks_file (default: the packaged tasks.toml).
+
+    failure_modes_file holds the organization's asset types and failure modes (default: the packaged
+    failure_modes.toml). A missing file raises FileNotFoundError; a malformed one raises ValueError
+    listing everything wrong with it.
+    """
     config = load_tasks(tasks_file)
-    domain = load_domain()
+    domain = load_domain(failure_modes_file)
     settings = config.settings
     observed_until = dataset.data_observed_until
     index = LinkingIndex(dataset, settings.sensor_window_hours, settings.follow_up_days)
