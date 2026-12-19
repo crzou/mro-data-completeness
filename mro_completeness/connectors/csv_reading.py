@@ -8,18 +8,23 @@ and nothing is dropped without an anomaly.
 from __future__ import annotations
 
 import csv
+import io
 import math
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, TypeVar
 
 from mro_completeness.model import (
     ANOMALY_DUPLICATE_ID,
+    ANOMALY_FUTURE_DATE,
+    ANOMALY_IMPLAUSIBLE_VALUE,
     ANOMALY_MALFORMED_ROW,
     ANOMALY_MISSING_COLUMN,
+    ANOMALY_NOT_UTF8,
     ANOMALY_SOURCE_MISSING,
+    ANOMALY_TIME_ZONE_CONVERTED,
     ANOMALY_UNEXPECTED_COLUMN,
     ANOMALY_UNPARSEABLE_VALUE,
     Anomaly,
@@ -44,6 +49,8 @@ class RowParser:
     row: CsvRow
     record_id: str | None
     anomalies: list[Anomaly] = field(default_factory=list)
+    zoned_times: int = 0
+    """How many timestamps in this row carried a time zone."""
 
     def raw(self, column: str) -> str | None:
         """The stripped cell text, or None if the cell is empty or the column is absent."""
@@ -74,7 +81,32 @@ class RowParser:
             return None
 
     def as_datetime(self, column: str) -> datetime | None:
-        return self._parse(column, datetime.fromisoformat, "an ISO 8601 timestamp")
+        """A timestamp without a time zone. One that has a zone is converted to UTC and counted."""
+        moment = self._parse(column, datetime.fromisoformat, "an ISO 8601 timestamp")
+        if moment is None:
+            return None
+        if moment.tzinfo is not None:
+            self.zoned_times += 1
+            moment = moment.astimezone(timezone.utc).replace(tzinfo=None)
+        # A day of slack, so a time zone difference is never mistaken for the future.
+        if moment > datetime.now() + timedelta(days=1):
+            self.flag(ANOMALY_FUTURE_DATE, column, "is in the future")
+            return None
+        return moment
+
+    def flag(self, kind: str, column: str, problem: str) -> None:
+        self.anomalies.append(Anomaly(
+            self.source, self.record_id, kind,
+            f"line {self.row.line_number}: {column}={self.raw(column)!r} {problem}"))
+
+    def as_float_between(self, column: str, above: float, at_most: float) -> float | None:
+        """A number in (above, at_most]; anything else is recorded as implausible and becomes None."""
+        value = self.as_float(column)
+        if value is not None and not above < value <= at_most:
+            self.flag(ANOMALY_IMPLAUSIBLE_VALUE, column,
+                      f"is not plausible (expected more than {above:g}, at most {at_most:g})")
+            return None
+        return value
 
     def as_date(self, column: str) -> date | None:
         return self._parse(column, date.fromisoformat, "an ISO 8601 date")
@@ -101,6 +133,26 @@ def _finite_float(text: str) -> float:
     return value
 
 
+def _delimiter(text: str, expected_columns: tuple[str, ...]) -> str:
+    """Comma, semicolon or tab: whichever makes the header match the most expected columns."""
+    header = text.partition("\n")[0]
+
+    def matches(delimiter: str) -> int:
+        names = {name.strip() for name in next(csv.reader([header.strip()], delimiter=delimiter), [])}
+        return len(names & set(expected_columns))
+
+    return max((",", ";", "\t"), key=matches)  # max keeps the first, so a tie means comma
+
+
+def time_zone_anomalies(source: str, zoned_times: int) -> list[Anomaly]:
+    """One note per source, not one per timestamp."""
+    if not zoned_times:
+        return []
+    return [Anomaly(source, None, ANOMALY_TIME_ZONE_CONVERTED,
+                    f"{zoned_times} timestamps carry a time zone and were converted to UTC; times "
+                    "without one are used as written, so sources may be hours apart")]
+
+
 def read_csv(
     path: Path, source: str, expected_columns: tuple[str, ...]
 ) -> tuple[list[CsvRow], list[Anomaly]]:
@@ -114,8 +166,15 @@ def read_csv(
 
     rows: list[CsvRow] = []
     # utf-8-sig accepts files with or without a byte order mark (spreadsheet exports often add one).
-    with path.open(encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
+    content = path.read_bytes()
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = content.decode("cp1252", errors="replace")
+        anomalies.append(Anomaly(source, None, ANOMALY_NOT_UTF8,
+                                 f"{path.name} is not UTF-8; read as Windows text"))
+    with io.StringIO(text, newline="") as handle:
+        reader = csv.DictReader(handle, delimiter=_delimiter(text, expected_columns))
         header = [name.strip() for name in (reader.fieldnames or [])]
         reader.fieldnames = header
         for column in expected_columns:

@@ -85,6 +85,18 @@ timestamp seen in any source. Adding a new system means writing one connector th
 `reported_at`, duplicate IDs) are kept where possible, counted, and shown in the report. Nothing is
 silently dropped.
 
+| Also recorded as an anomaly | What happens to the value |
+| --- | --- |
+| A timestamp in the future | `None` |
+| Labor hours of 0 or less, or over 200 | `None` |
+| A blank `work_type` | Kept, but the work order can't be counted as an event |
+| A parts issue for a work order that doesn't exist | Kept as written; it links to nothing |
+| A likely double entry: two IDs, same asset text, work type and symptom, reported within 2 hours | Both kept; counted as one event, from the first |
+| Sensor error codes (-999 and similar), or 14 or more identical readings in a row | Those readings are not used |
+| A file that isn't UTF-8, or timestamps with a time zone | Read as Windows text; converted to UTC |
+
+The limits (200 hours, 2 hours, 14 readings) are judgment calls, not researched figures.
+
 ## 5. Building events (`mro_completeness/linking.py`)
 
 For each corrective work order:
@@ -229,10 +241,12 @@ never reads it; only tests do, to check each planted gap is found and counted co
 | Free-text `asset_ref` | 30% of work orders, a few recurring variants per asset |
 | Missing `failure_mode`, symptom text has a matching keyword | 20% |
 | Parts issue with empty `work_order_id` | 12% |
-| Missing `labor_hours` or `technician` | 8% |
+| Missing `labor_hours` or `technician` | 8%, most of it from two technicians |
 | No sensor data for snowcats at all | missing source |
 | Rare failure modes (e.g. `haul_rope_wear`, `track_damage`) | 1 to 3 events each |
-| Anomalies: `completed_at` before `reported_at` (either one may be the wrong one), a duplicate ID | a handful |
+| Anomalies: `completed_at` before `reported_at` (either one may be the wrong one), a duplicate ID, unparseable values | a handful |
+| A future date, implausible labor hours, blank work types, a double entry, parts booked to unknown work orders | 1 or 2 each |
+| A sensor writing an error code, a sensor stuck on one value | one each, 3 and 10 days |
 
 The generator takes an optional `--seed`. Without one it is random, and the tests must pass for any
 seed, so nothing depends on a lucky draw.

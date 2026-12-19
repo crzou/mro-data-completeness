@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mro_completeness.connectors.csv_reading import RowParser, duplicate_id_anomalies, read_csv
+from mro_completeness.connectors.csv_reading import (
+    RowParser,
+    duplicate_id_anomalies,
+    read_csv,
+    time_zone_anomalies,
+)
 from mro_completeness.model import ANOMALY_ROW_SKIPPED, Anomaly, LoadResult, PartsIssue
 
 COLUMNS = ("issue_id", "work_order_id", "part_number", "part_description", "quantity", "issued_at")
@@ -17,6 +22,7 @@ class PartsIssuesConnector:
     def load(self, folder: Path) -> LoadResult:
         rows, anomalies = read_csv(folder / self.file_name, self.source_name, COLUMNS)
         records: list[PartsIssue] = []
+        zoned_times = 0
         for row in rows:
             parser = RowParser(self.source_name, row, record_id=None)
             issue_id = parser.as_text("issue_id")
@@ -39,5 +45,7 @@ class PartsIssuesConnector:
                 )
             )
             anomalies.extend(parser.anomalies)
+            zoned_times += parser.zoned_times
         anomalies.extend(duplicate_id_anomalies(self.source_name, records, lambda p: p.issue_id))
+        anomalies.extend(time_zone_anomalies(self.source_name, zoned_times))
         return LoadResult(records=records, anomalies=anomalies)
