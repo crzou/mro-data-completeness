@@ -188,7 +188,8 @@ BARE_NUMBER_REFS = 3  # free-text refs that are just a number, so several assets
 NO_MATCH_REFS = ["see notes", "unknown", "same as last time"]  # free text that names no asset
 RECENT_CORRECTIVE_EVENTS = 2  # not a gap: repairs whose follow-up window is still open
 RECENT_WINDOW = (datetime(2026, 8, 10), datetime(2026, 9, 20))
-COMPLETED_BEFORE_REPORTED = 2
+COMPLETED_BEFORE_REPORTED = 2  # completed_at is the wrong one of the two
+REPORTED_AFTER_COMPLETED = 2  # reported_at is the wrong one (say, logged with the wrong date afterwards)
 DUPLICATED_WORK_ORDERS = 1
 
 
@@ -458,7 +459,9 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         wrong = min(wrong, work_order.reported_at - timedelta(hours=1))
         work_order.written["completed_at"] = _iso(wrong)
         planted["anomalies"].append({"kind": "completed_before_reported", "source": "work_orders",
-                                     "record_id": work_order.work_order_id})
+                                     "record_id": work_order.work_order_id,
+                                     "wrong_field": "completed_at",
+                                     "true_value": _iso(work_order.completed_at)})
     for work_order in duplicated:
         planted["anomalies"].append({"kind": "duplicate_id", "source": "work_orders",
                                      "record_id": work_order.work_order_id})
@@ -517,6 +520,21 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         issue.linked = False
         planted["unlinked_parts_issue"].append(
             {"issue_id": issue.issue_id, "true_work_order_id": issue.work_order.work_order_id})
+
+    # The same misalignment with the other field wrong: the record alone can't show which one it is.
+    # Only on work orders with no other gap, and on repairs under 24 h so their parts stay findable.
+    with_gaps = anomaly_ids | set(planted["recent_corrective_events"]) | {
+        gap["work_order_id"] for name in ("free_text_asset_ref", "missing_failure_mode",
+                                          "missing_labor_or_technician") for gap in planted[name]}
+    late_pool = [w for w in corrective if w.work_order_id not in with_gaps
+                 and w.completed_at - w.reported_at < timedelta(hours=24)]
+    for work_order in rng.sample(late_pool, REPORTED_AFTER_COMPLETED):
+        work_order.written["reported_at"] = _iso(work_order.completed_at
+                                                 + timedelta(hours=rng.randint(1, 24)))
+        planted["anomalies"].append({"kind": "completed_before_reported", "source": "work_orders",
+                                     "record_id": work_order.work_order_id,
+                                     "wrong_field": "reported_at",
+                                     "true_value": _iso(work_order.reported_at)})
 
     for asset_type, info in sorted(domain.items()):
         if not info.get("sensor_normal_ranges"):

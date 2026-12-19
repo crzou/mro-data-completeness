@@ -1,0 +1,20 @@
+# The agent tasks the data is assessed against (docs/model.md, section 6).
+# A task is a list of requirement IDs; each requirement is a named check in requirements.py.
+# Adding a task means adding a [tasks.<name>] table here.
+
+[settings]
+sensor_window_hours = 72   # readings this many hours before reported_at count as the sensor window
+follow_up_days = 90        # how long after a repair we look for the same failure on the same asset
+min_usable_events = 5      # usable events a scenario needs to be Ready; a placeholder (README, Limitations)
+
+[tasks.diagnose]
+why = "To learn and be tested on going from symptom and readings to a cause, the agent needs all three for the same failure on a known asset."
+requirements = ["asset_linked", "failure_mode_recorded", "symptom_recorded", "times_consistent", "sensor_window_present"]
+
+[tasks.plan_repair]
+why = "To recommend parts and effort, the agent needs to see what a real repair of that failure used."
+requirements = ["asset_linked", "failure_mode_recorded", "parts_linked", "labor_recorded", "technician_recorded"]
+
+[tasks.check_fix_held]
+why = "To judge whether a repair worked, the agent needs the asset's history after the repair."
+requirements = ["asset_linked", "failure_mode_recorded", "completion_recorded", "times_consistent", "follow_up_observable"]

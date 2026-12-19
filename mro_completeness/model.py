@@ -7,7 +7,7 @@ Every other module builds on these names, so they match the doc exactly. `None` 
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date, datetime
 from typing import Any
 
@@ -132,6 +132,9 @@ class ScenarioResult:
     events_total: int
     unmet: dict[str, int]
     """requirement_id -> number of events in this scenario that fail it."""
+    fixes_needed: list[str] = field(default_factory=list)
+    """Fixable scenarios only: fix_ids of cleaning fixes that together are enough to make it Ready, in
+    plan order. Leaving any one of them out would not be enough. Other combinations may work too."""
 
 
 @dataclass(frozen=True)
@@ -146,7 +149,8 @@ class Candidate:
 class Fix:
     fix_id: str
     kind: str
-    """map_asset_ref, link_parts_issue, infer_failure_mode or fill_from_records (section 8)."""
+    """map_asset_ref, link_parts_issue, infer_failure_mode, fill_from_records or
+    check_conflicting_times (section 8)."""
     title: str
     why_it_matters: str
     affected_work_orders: list[str]
@@ -156,6 +160,9 @@ class Fix:
     events_made_usable: int
     gain_range: tuple[int, int] | None
     """(min, max) across candidates; only for ambiguous fixes, otherwise None."""
+    scenarios_helped: list[ScenarioKey] = field(default_factory=list)
+    """Scenarios where this fix closes a gap in at least one event, even if that event still needs
+    something else (say, a source nobody collects yet). Empty for ambiguous fixes."""
 
 
 @dataclass(frozen=True)

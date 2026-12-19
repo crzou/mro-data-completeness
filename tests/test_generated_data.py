@@ -12,7 +12,7 @@ import re
 import tomllib
 from collections import Counter
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -173,12 +173,15 @@ def test_unlinked_parts_issues_have_no_work_order_id_and_every_other_issue_has_o
 
 
 def test_an_unlinked_part_was_issued_within_24_hours_of_its_true_work_order(data):
+    true_report_times = {a["record_id"]: datetime.fromisoformat(a["true_value"])
+                         for a in data.planted["anomalies"] if a.get("wrong_field") == "reported_at"}
     issues = {p.issue_id: p for p in data.dataset.parts_issues}
     for gap in data.planted["unlinked_parts_issue"]:
         work_order = data.work_order(gap["true_work_order_id"])
-        if work_order.reported_at is None:
+        reported_at = true_report_times.get(work_order.work_order_id, work_order.reported_at)
+        if reported_at is None:
             continue  # the planted unparseable reported_at
-        delay = issues[gap["issue_id"]].issued_at - work_order.reported_at
+        delay = issues[gap["issue_id"]].issued_at - reported_at
         assert timedelta(0) <= delay <= timedelta(hours=24), (data, gap)
 
 
