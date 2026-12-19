@@ -80,8 +80,8 @@ def test_fixes_are_suggested_from_the_factorys_asset_names_and_keywords(factory)
 
 def test_an_asset_type_without_a_part_number_prefix_is_not_said_to_have_no_parts_records(factory):
     collecting = [c.title for c in factory.collecting]
-    assert "Start collecting sensor_readings for asset type conveyor" in collecting
-    assert "Start collecting parts_issues for asset type conveyor" not in collecting
+    assert "Start collecting sensor readings for conveyor assets" in collecting
+    assert "Start collecting parts issues for conveyor assets" not in collecting
 
 
 def test_neither_the_assessment_nor_the_report_mentions_the_ski_resort(factory):
