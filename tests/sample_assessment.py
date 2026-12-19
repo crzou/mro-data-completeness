@@ -43,6 +43,8 @@ RARE = {"haul_rope_wear", "track_damage"}
 def _scenario(task: str, asset_type: str, failure_mode: str) -> ScenarioResult:
     if failure_mode in RARE:
         total, now, fixed = 2, 0, 1
+    elif (task, failure_mode) == ("check_fix_held", "brake_fault"):
+        total, now, fixed = 3, 3, 3  # 3 more repairs are too recent to judge, so waiting is enough
     elif asset_type == "snowcat" and task == "diagnose":
         total, now, fixed = 9, 0, 0
     elif task == "plan_repair":
@@ -146,6 +148,10 @@ def sample_assessment() -> Assessment:
             CollectItem("collect_examples", "Collect more examples of haul rope wear",
                         "With 2 events, there are too few to learn from or test on (5 needed).",
                         [(t, "chairlift", "haul_rope_wear") for t in TASK_REQUIREMENTS]),
+            CollectItem("collect_examples",
+                        "Wait for recent brake fault repairs on chairlifts to finish their follow-up",
+                        "3 of 5 usable now. Waiting would bring this to 6, enough without new examples.",
+                        [("check_fix_held", "chairlift", "brake_fault")]),
         ],
         anomalies=[
             Anomaly("work_orders", "WO-0133", "duplicate_id", "Row 134 repeats WO-0133."),

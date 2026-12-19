@@ -39,7 +39,14 @@ from mro_completeness.model import (
     WorkOrder,
 )
 from mro_completeness.requirements import REQUIREMENTS, TIMES_TO_CHECK, TaskConfig
-from mro_completeness.scoring import EventOutcome, outcome_of, scenario_keys, usable_contributions
+from mro_completeness.scoring import (
+    EventOutcome,
+    ScenarioCounts,
+    count_scenarios,
+    outcome_of,
+    scenario_keys,
+    usable_contributions,
+)
 
 MAP_ASSET_REF = "map_asset_ref"
 LINK_PARTS_ISSUE = "link_parts_issue"
@@ -300,7 +307,7 @@ def _mode_candidate(mode: str, matches: dict[str, tuple[Event, dict[str, list[st
             for keyword in keywords:
                 by_keyword.setdefault(keyword, []).append(work_order_id)
     for keyword, ids in sorted(by_keyword.items()):
-        evidence_for.append(f"Symptom keyword '{keyword}' (rule for {mode} in failure_modes.toml) "
+        evidence_for.append(f"Symptom keyword '{keyword}' (rule for {mode} in the failure modes file) "
                             f"({_ids(sorted(set(ids)))})")
     linked = {w: e for w, (e, _) in matches.items() if e.asset is not None}
     unlinked = [w for w, (e, _) in matches.items() if e.asset is None]
@@ -630,20 +637,32 @@ def rank_ambiguous(evaluator: Evaluator, proposals: list[Proposal], after_plan: 
 
 def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
                      after_fixes: PlanState, statuses: dict[ScenarioKey, str]) -> list[CollectItem]:
-    """Items no cleaning can fix, ranked by the number of scenarios they block (ties: title)."""
+    """Items no cleaning can fix, ranked by the number of scenarios they block (ties: title).
+
+    Every "Needs new data" scenario is in at least one item. If a source it needs is missing for its
+    asset type, it is in that source's item. If it would be short of usable events even with that source,
+    or no source is missing, it is in the examples item for its asset type and failure mode.
+    """
     needs_new_data = [s for s, status in statuses.items() if status == STATUS_NEEDS_NEW_DATA]
     requirements_of = {t.task_id: set(t.requirement_ids) for t in config.tasks}
     items: list[CollectItem] = []
+    missing_source: dict[str, set[str]] = {asset_type: set() for asset_type in domain.asset_types}
+    """asset_type -> requirements no event can meet, because the source behind them has no records."""
 
     types_with_records = {
         "sensor_readings": {index.assets_by_id[r.asset_id].asset_type
                             for r in index.dataset.sensor_readings if r.asset_id in index.assets_by_id},
-        "parts_issues": {domain.asset_type_of_part(p.part_number) for p in index.parts_issues},
+        # By part number, or by the work order the part is linked to: an asset type may have no prefix.
+        "parts_issues": ({domain.asset_type_of_part(p.part_number) for p in index.parts_issues}
+                         | {asset.asset_type for work_order_id in index.parts_by_work_order
+                            if (order := index.work_orders_by_id.get(work_order_id)) is not None
+                            and (asset := index.assets_by_id.get(order.asset_ref or "")) is not None}),
     }
     for asset_type in domain.asset_types:
         for requirement_id, source in SOURCE_FOR_REQUIREMENT.items():
             if asset_type in types_with_records[source]:
                 continue
+            missing_source[asset_type].add(requirement_id)
             blocked = [s for s in needs_new_data
                        if s[1] == asset_type and requirement_id in requirements_of[s[0]]]
             if blocked:
@@ -654,17 +673,55 @@ def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
                     blocked))
 
     minimum = config.settings.min_usable_events
-    events_per_cell = Counter(o.cell for o in after_fixes.outcomes.values() if o.cell is not None)
-    for asset_type, mode in domain.cells():
-        count = events_per_cell[(asset_type, mode)]
-        if count >= minimum:
+    outcomes = list(after_fixes.outcomes.values())
+    counts = count_scenarios(outcomes, config, domain)
+    usable_given_sources: Counter = Counter()
+    """Events per scenario whose only gaps, if any, are sources missing for the asset type."""
+    usable_after_waiting: Counter = Counter()
+    """Events per scenario that lack nothing but the end of their follow-up window."""
+    for outcome in outcomes:
+        if outcome.cell is None:
             continue
-        blocked = [s for s in needs_new_data if s[1:] == (asset_type, mode)]
-        if blocked:
-            items.append(CollectItem(
-                COLLECT_EXAMPLES,
-                f"Collect more examples of {mode} on {asset_type}: {count} of {minimum} needed",
-                f"Even with every suggested fix accepted there are {count} {mode} events on "
-                f"{asset_type}, fewer than the {minimum} needed to train and test the agent on it.",
-                blocked))
+        for task_id, result in outcome.by_task.items():
+            scenario = (task_id, *outcome.cell)
+            if result.not_yet_observable:
+                usable_after_waiting[scenario] += not result.unmet
+            else:
+                usable_given_sources[scenario] += set(result.unmet) <= missing_source[outcome.cell[0]]
+
+    for asset_type, mode in domain.cells():
+        blocked = [s for s in needs_new_data
+                   if s[1:] == (asset_type, mode) and usable_given_sources[s] < minimum]
+        if not blocked:
+            continue
+        waiting_is_enough = all(counts[s].usable + usable_after_waiting[s] >= minimum for s in blocked)
+        action = (f"Wait for recent {mode} repairs on {asset_type} to finish their follow-up"
+                  if waiting_is_enough else f"Collect more examples of {mode} on {asset_type}")
+        usable = ", ".join(f"{counts[s].usable} of {minimum}{' usable' if i == 0 else ''} for {s[0]}"
+                           for i, s in enumerate(blocked))
+        items.append(CollectItem(
+            COLLECT_EXAMPLES, f"{action}: {usable}",
+            f"The agent needs {minimum} usable examples per task to be trained and tested on {mode}. "
+            + " ".join(_shortfall(s[0], counts[s], usable_after_waiting[s], config) for s in blocked)
+            + " These counts assume every suggested fix with a single candidate is accepted.",
+            blocked))
     return sorted(items, key=lambda item: (-len(item.scenarios_blocked), item.title))
+
+
+def _shortfall(task_id: str, counts: ScenarioCounts, usable_after_waiting: int, config: TaskConfig) -> str:
+    """Why one task is short: what its other events fail, and how far waiting alone would get it."""
+    minimum = config.settings.min_usable_events
+    fails = ", ".join(f"{n} fail{'s' if n == 1 else ''} {r}" for r, n in counts.unmet.items() if n)
+    if counts.events_total:
+        text = (f"{task_id}: {counts.usable} of {counts.events_total} "
+                f"event{'' if counts.events_total == 1 else 's'} usable{f' ({fails})' if fails else ''}.")
+    else:
+        text = f"{task_id}: no events to use yet."
+    if usable_after_waiting:
+        total = counts.usable + usable_after_waiting
+        one = usable_after_waiting == 1
+        outcome = "enough without new examples" if total >= minimum else f"still short of {minimum}"
+        text += (f" {usable_after_waiting} more event{' is' if one else 's are'} still inside "
+                 f"{'its' if one else 'their'} {config.settings.follow_up_days}-day follow-up window; waiting "
+                 f"would bring this to {total}, {outcome}.")
+    return text

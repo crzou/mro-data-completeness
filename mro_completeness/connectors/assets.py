@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 from mro_completeness.connectors.csv_reading import RowParser, duplicate_id_anomalies, read_csv
@@ -14,11 +15,12 @@ class AssetsConnector:
     source_name = "assets"
     file_name = "assets.csv"
 
-    def load(self, folder: Path) -> LoadResult:
+    def load(self, folder: Path, read_at: datetime | None = None) -> LoadResult:
+        read_at = read_at or datetime.now()
         rows, anomalies = read_csv(folder / self.file_name, self.source_name, COLUMNS)
         records: list[Asset] = []
         for row in rows:
-            parser = RowParser(self.source_name, row, record_id=None)
+            parser = RowParser(self.source_name, row, record_id=None, read_at=read_at)
             asset_id = parser.as_text("asset_id")
             if asset_id is None:
                 anomalies.append(

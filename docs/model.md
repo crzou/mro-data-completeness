@@ -19,7 +19,7 @@ working around it.
 
 ## 2. The domain: Powder Ridge ski resort (synthetic)
 
-40 assets, about 300 work orders over three seasons (2023-11-01 to 2026-10-31).
+40 assets, about 200 work orders over three seasons (2023-11-01 to 2026-10-31).
 
 | Asset type | IDs | Failure modes |
 | --- | --- | --- |
@@ -73,17 +73,38 @@ Anomaly(source: str, record_id: str | None, kind: str, detail: str)
 ```python
 class Connector(Protocol):
     source_name: str                      # "work_orders"
-    def load(self, folder: Path) -> LoadResult: ...
+    def load(self, folder: Path, read_at: datetime | None = None) -> LoadResult: ...
+    # read_at: when the data was read (default: now); anything dated later is a typing error
 
 LoadResult(records: list[...], anomalies: list[Anomaly])
 ```
 
 `Dataset` bundles the four record lists, all anomalies, and `data_observed_until: datetime`, the latest
-timestamp seen in any source. Adding a new system means writing one connector that returns these records.
+timestamp seen in any source.
+
+Reading the same kind of data from another system means writing one connector and using it in
+`load_dataset`, which names its four connectors by hand. A new kind of data (say, inspections) also needs
+a record type and a field on `Dataset`, and changes to linking, requirements and fixes.
 
 **Anomalies are evidence.** Rows that cannot be trusted (unparseable dates, `completed_at` before
 `reported_at`, duplicate IDs) are kept where possible, counted, and shown in the report. Nothing is
 silently dropped.
+
+| Also recorded as an anomaly | What happens to the value |
+| --- | --- |
+| A date more than a day after `read_at` (the slack covers time zones) | `None` |
+| Labor hours of 0 or less, or over 200 | `None` |
+| A blank `work_type` | Kept, but the work order can't be counted as an event |
+| A parts issue for a work order that doesn't exist | Kept as written; it links to nothing |
+| `double_entry`: two IDs, every other field matches, and asset, work type, symptom and report time are filled in | Both kept; counted as one event, from the first row |
+| `possible_double_entry`: two IDs, same asset text, work type and symptom, reported within 2 hours and before the first was finished | Both kept and both counted; a person should check |
+| Sensor error codes (-999 and similar), or 14 or more identical readings in a row | Those readings are not used |
+| A file that isn't UTF-8, or timestamps with a time zone | Read as Windows text; converted to UTC |
+
+A part booked to the second ID of a `double_entry` is not moved to the first, because linking is exact, so
+the first job can look as if it used no part.
+
+The limits (200 hours, 2 hours, 14 readings) are judgment calls, not researched figures.
 
 ## 5. Building events (`mro_completeness/linking.py`)
 
@@ -95,6 +116,10 @@ For each corrective work order:
 | `parts` | parts issues whose `work_order_id` equals this work order's ID | empty list |
 | `sensor_window` | readings for the asset in the `sensor_window_hours` before `reported_at` | empty list |
 | `later_failures` | corrective work orders on the same asset, same failure mode, within `follow_up_days` after `completed_at` | empty list |
+
+Each job counts once. A repeated work order ID uses its first row. The second work order of a `double_entry`
+(section 4) gets no event and is never offered for an unlinked part. Both work orders of a
+`possible_double_entry` get an event and can be offered, because they may be separate failures.
 
 Linking is exact. Fuzzy matching only ever produces **fix suggestions**, never links.
 
@@ -150,7 +175,7 @@ covers every work order with that text.
 | `fill_from_records` | cleaning | no value; someone must look up the missing labor hours, technician, completion time or symptom text (e.g. timesheets) | which events are missing it |
 | `check_conflicting_times` | cleaning | no value; someone must check both `reported_at` and `completed_at`, without assuming which is wrong | which events were completed before being reported |
 | `collect_source` | collecting | start collecting a missing source for an asset type (e.g. snowcat sensors) | scenarios blocked |
-| `collect_examples` | collecting | more examples of a rare failure mode | current count vs `min_usable_events` |
+| `collect_examples` | collecting | more examples of a failure mode that has too few usable events for a task, or waiting when open follow-up windows alone would be enough | per blocked task: usable events if fixes are accepted vs `min_usable_events`, what the other events fail, and how many are not yet observable |
 
 **Candidates.** A candidate is one possible value for the thing that is missing or unlinked that passes
 the fix's matching rule: an asset for a free-text `asset_ref`, a work order for an unlinked parts issue,
@@ -181,8 +206,8 @@ top of their gain range.
 
 ## 9. Assessment output (what the report and tests consume)
 
-`assess(dataset, tasks_file=None) -> Assessment` (`mro_completeness/assess.py`; the default is the packaged
-`tasks.toml`), a plain dataclass tree that can also be written as JSON:
+`assess(dataset, tasks_file=None, failure_modes_file=None) -> Assessment` (`mro_completeness/assess.py`; the
+defaults are the packaged `tasks.toml` and `failure_modes.toml`), a plain dataclass tree that can also be written as JSON:
 
 ```
 Assessment
@@ -226,13 +251,15 @@ never reads it; only tests do, to check each planted gap is found and counted co
 
 | Planted gap | Roughly |
 | --- | --- |
-| Free-text `asset_ref` | 15% of work orders, a few recurring variants per asset |
-| Missing `failure_mode`, symptom text has a matching keyword | 10% |
+| Free-text `asset_ref` | 30% of work orders, a few recurring variants per asset |
+| Missing `failure_mode`, symptom text has a matching keyword | 20% |
 | Parts issue with empty `work_order_id` | 12% |
-| Missing `labor_hours` or `technician` | 8% |
+| Missing `labor_hours` or `technician` | 8%, most of it from two technicians |
 | No sensor data for snowcats at all | missing source |
 | Rare failure modes (e.g. `haul_rope_wear`, `track_damage`) | 1 to 3 events each |
-| Anomalies: `completed_at` before `reported_at` (either one may be the wrong one), a duplicate ID | a handful |
+| Anomalies: `completed_at` before `reported_at` (either one may be the wrong one), a duplicate ID, unparseable values | a handful |
+| A future date, implausible labor hours, blank work types, a double entry, a possible double entry, parts booked to unknown work orders | 1 or 2 each |
+| A sensor writing an error code, a sensor stuck on one value | one each, 3 and 10 days |
 
 The generator takes an optional `--seed`. Without one it is random, and the tests must pass for any
 seed, so nothing depends on a lucky draw.

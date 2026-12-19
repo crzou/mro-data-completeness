@@ -11,7 +11,7 @@ from mro_completeness.report import render_report, write_report
 from sample_assessment import HOSTILE_SYMPTOM, assessment_with_nothing_to_collect, sample_assessment
 
 SECTION_IDS = [
-    "headline", "scenario-grid", "cleaning-plan", "needs-your-choice", "start-collecting",
+    "headline", "scenario-grid", "cleaning-plan", "needs-your-choice", "collect-or-wait",
     "unmatched", "unplaced", "not-yet-observable", "anomalies", "settings",
 ]
 
@@ -126,8 +126,9 @@ def test_fixes_that_help_no_scenario_still_short_of_ready_are_folded_but_keep_th
 
 def test_a_shown_fix_names_the_scenarios_it_helps_and_what_else_they_need():
     plan = section(render_report(sample_assessment()), "cleaning-plan")
-    assert ("Diagnose · snowcat · hydraulic leak <span class=\"muted\">(also needs: Start collecting "
-            "sensor readings for snowcats)") in plan
+    assert ("Diagnose · snowcat · hydraulic leak <span class=\"muted\">(also needs "
+            "<a href=\"#collect-or-wait-1\" title=\"Start collecting sensor readings for snowcats\">"
+            "item 1</a> under Collect or wait)") in plan
     assert "<li>Diagnose · chairlift · gearbox wear</li>" in plan  # Fixable: cleaning is enough
     assert "<li>Diagnose · chairlift · brake fault" not in plan  # already Ready, so not listed
 
@@ -142,8 +143,8 @@ def test_the_cleaning_plan_keeps_the_given_order_and_leaves_out_fixes_that_need_
     assert "Treat asset name &#x27;1&#x27;" not in plan
     assert "Description doesn&#x27;t mention the failure mode" in plan  # evidence against
     ready_now = sum(1 for s in sample_assessment().scenarios if s.status == "Ready")
-    assert f"(bringing the total to {ready_now + 4} of 33 scenarios)" in plan  # the running total starts from Ready now
-    assert f"(bringing the total to {ready_now + 4 + 2 + 1} of 33 scenarios)" in plan
+    assert f"<b>+4</b> scenarios Ready ({ready_now + 4} of 33) · <b>+14</b> usable examples" in plan
+    assert f"<b>+1</b> scenario Ready ({ready_now + 4 + 2 + 1} of 33) · <b>+1</b> usable example<" in plan
     assert "someone needs to look it up" in plan  # fill_from_records has no candidate
 
 
@@ -157,16 +158,30 @@ def test_a_fix_with_several_candidates_shows_each_with_evidence_and_a_gain_range
     assert "listed by ID, not ranked" in choice
 
 
-def test_start_collecting_lists_each_item_with_the_scenarios_it_blocks():
-    collecting = section(render_report(sample_assessment()), "start-collecting")
+def test_collect_or_wait_lists_each_item_with_the_scenarios_it_blocks():
+    collecting = section(render_report(sample_assessment()), "collect-or-wait")
     assert "Start collecting sensor readings for snowcats" in collecting
-    assert "blocks <b>3</b> scenarios" in collecting
+    assert "Blocks <b>3</b> scenarios" in collecting
     assert "Diagnose · snowcat · hydraulic leak" in collecting
 
 
+def test_a_waiting_item_is_never_described_as_data_to_collect():
+    page = render_report(sample_assessment())
+    collecting = section(page, "collect-or-wait")
+    waiting = collecting.split('<li class="fix"')[-1]
+    assert "Wait for recent brake fault repairs" in waiting
+    assert "collect" not in waiting.lower().replace("collect-or-wait", "")
+    assert "what to collect or wait for" in collecting
+    headline = section(page, "headline")
+    assert "need more data or time." in headline
+    assert "more data or time is needed" in headline
+    for untrue in ("never recorded", "new data"):
+        assert untrue not in page
+
+
 def test_an_empty_collecting_list_says_there_is_nothing_to_collect():
-    collecting = section(render_report(assessment_with_nothing_to_collect()), "start-collecting")
-    assert "Nothing to start collecting" in collecting
+    collecting = section(render_report(assessment_with_nothing_to_collect()), "collect-or-wait")
+    assert "Nothing to collect or wait for" in collecting
     assert "<ol" not in collecting
 
 

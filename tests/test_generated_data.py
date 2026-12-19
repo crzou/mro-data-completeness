@@ -19,6 +19,7 @@ import pytest
 
 from generator.powder_ridge import FAILURE_PROFILES, generate
 from mro_completeness.connectors import load_dataset
+from mro_completeness.linking import build_events
 from mro_completeness.model import (
     ANOMALY_COMPLETED_BEFORE_REPORTED,
     ANOMALY_DUPLICATE_ID,
@@ -68,12 +69,13 @@ def test_every_source_loads_every_row(data):
     assert len(data.dataset.assets) == counts["assets"] == 40, data
     assert len(data.dataset.work_orders) == counts["work_order_rows"], data
     assert len(data.dataset.parts_issues) == counts["parts_issues"], data
-    assert len(data.dataset.sensor_readings) == counts["sensor_readings"], data
+    left_out = sum(a.get("readings", 0) for a in data.planted["anomalies"])  # error codes, stuck sensor
+    assert left_out > 0 and len(data.dataset.sensor_readings) == counts["sensor_readings"] - left_out, data
 
 
 def test_the_data_matches_the_documented_size_and_period(data):
     counts = data.planted["counts"]
-    assert 250 <= counts["work_orders"] <= 350, data
+    assert 150 <= counts["work_orders"] <= 240, data
     assert counts["preventive_work_orders"] > 0, data
     for work_order in data.dataset.work_orders:
         for moment in (work_order.reported_at, work_order.completed_at):
@@ -85,6 +87,34 @@ def test_the_only_anomalies_are_the_planted_ones(data):
     found = Counter((a.source, a.record_id, a.kind) for a in data.dataset.anomalies)
     planted = Counter((a["source"], a["record_id"], a["kind"]) for a in data.planted["anomalies"])
     assert found == planted, data
+
+
+def test_every_kind_of_bad_record_in_the_doc_is_planted(data):
+    assert {a["kind"] for a in data.planted["anomalies"]} == {
+        "completed_before_reported", "duplicate_id", "unparseable_value", "future_date",
+        "implausible_value", "missing_work_type", "double_entry", "possible_double_entry",
+        "unknown_work_order",
+        "sensor_error_value", "stuck_sensor"}, data
+
+
+def test_future_dates_and_implausible_labor_hours_become_none(data):
+    for anomaly in data.planted["anomalies"]:
+        if anomaly["kind"] in ("future_date", "implausible_value"):
+            assert getattr(data.work_order(anomaly["record_id"]), anomaly["field"]) is None, (data, anomaly)
+
+
+def test_a_form_submitted_twice_is_one_event_and_a_possible_double_entry_is_two(data):
+    event_ids = {e.work_order_id for e in build_events(data.dataset, SENSOR_WINDOW_HOURS, FOLLOW_UP_DAYS)}
+    for kind, counted in (("double_entry", False), ("possible_double_entry", True)):
+        [planted] = [a for a in data.planted["anomalies"] if a["kind"] == kind]
+        assert planted["same_job_as"] in event_ids, (data, planted)
+        assert (planted["record_id"] in event_ids) == counted, (data, planted)
+
+
+def test_a_couple_of_technicians_cause_most_of_the_missing_paperwork(data):
+    careless = data.planted["careless_technicians"]
+    gaps = data.planted["missing_labor_or_technician"]
+    assert len(careless) == 2 and sum(g["true_technician"] in careless for g in gaps) > len(gaps) / 2, data
 
 
 def test_completed_before_reported_keeps_both_timestamps(data):
@@ -113,7 +143,7 @@ def test_unparseable_values_become_none(data):
 def test_free_text_asset_refs_are_kept_as_typed_and_match_no_asset_id(data):
     asset_ids = {a.asset_id for a in data.dataset.assets}
     planted = data.planted["free_text_asset_ref"]
-    assert abs(len(planted) / data.planted["counts"]["work_orders"] - 0.15) < 0.01, data
+    assert abs(len(planted) / data.planted["counts"]["work_orders"] - 0.30) < 0.01, data
     for gap in planted:
         work_order = data.work_order(gap["work_order_id"])
         assert work_order.asset_ref == gap["asset_ref"], data
@@ -144,7 +174,7 @@ def test_some_free_text_refs_name_no_asset_at_all(data):
 def test_a_missing_failure_mode_is_none_and_the_symptom_has_a_keyword_for_the_true_mode(data):
     planted = data.planted["missing_failure_mode"]
     corrective = data.planted["counts"]["corrective_work_orders"]
-    assert abs(len(planted) / corrective - 0.10) < 0.01, data
+    assert abs(len(planted) / corrective - 0.20) < 0.01, data
     for gap in planted:
         work_order = data.work_order(gap["work_order_id"])
         assert work_order.work_type == "corrective" and work_order.failure_mode is None, data
@@ -164,10 +194,15 @@ def test_missing_labor_or_technician_is_none(data):
 def test_unlinked_parts_issues_have_no_work_order_id_and_every_other_issue_has_one(data):
     unlinked = {g["issue_id"] for g in data.planted["unlinked_parts_issue"]}
     assert abs(len(unlinked) / len(data.dataset.parts_issues) - 0.12) < 0.01, data
+    mistyped = {a["record_id"]: a["written"] for a in data.planted["anomalies"]
+                if a["kind"] == "unknown_work_order"}
     known_work_orders = {w.work_order_id for w in data.dataset.work_orders}
     for issue in data.dataset.parts_issues:
         if issue.issue_id in unlinked:
             assert issue.work_order_id is None, data
+        elif issue.issue_id in mistyped:
+            assert issue.work_order_id == mistyped[issue.issue_id], data
+            assert issue.work_order_id not in known_work_orders, data
         else:
             assert issue.work_order_id in known_work_orders, data
 
@@ -220,8 +255,12 @@ def test_some_failures_show_abnormal_readings_in_the_window_before_they_were_rep
 def test_rare_failure_modes_have_one_to_three_events(data):
     planted = {g["failure_mode"]: g["events"] for g in data.planted["rare_failure_modes"]}
     assert set(planted) == {"haul_rope_wear", "track_damage"}, data
-    # Count distinct work orders: a planted duplicate row is the same event twice.
-    recorded = Counter(w.failure_mode for w in {w.work_order_id: w for w in data.dataset.work_orders}.values())
+    # Count distinct jobs: a planted duplicate row or double entry is the same event twice.
+    double_entries = {a["record_id"] for a in data.planted["anomalies"] 
+                      if a["kind"] in ("double_entry", "possible_double_entry")}
+    recorded = Counter(w.failure_mode for w in {
+        w.work_order_id: w for w in data.dataset.work_orders
+        if w.work_order_id not in double_entries}.values())
     for mode, events in planted.items():
         assert 1 <= events <= 3, data
         assert recorded[mode] <= events, data

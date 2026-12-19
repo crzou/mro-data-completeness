@@ -78,9 +78,10 @@ class FailureProfile:
     abnormal_metrics: list[tuple[str, str]] = field(default_factory=list)  # (metric, "high" | "low")
 
 
+# The base counts are invented for the demo, not measured from real equipment.
 FAILURE_PROFILES: dict[str, FailureProfile] = {
     "brake_fault": FailureProfile(
-        "chairlift", 18, (2, 10),
+        "chairlift", 9, (2, 10),
         ["Service brake slow to engage on daily stop test",
          "Rollback of about 1 m on restart after e-stop",
          "Stopping distance over limit on morning check",
@@ -89,7 +90,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("motor_current_a", "high")],
     ),
     "gearbox_wear": FailureProfile(
-        "chairlift", 9, (8, 72),
+        "chairlift", 7, (8, 72),
         ["Gearbox whining under load",
          "Oil sample from gearbox shows metal particles",
          "Grinding gear noise at full speed"],
@@ -105,7 +106,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("vibration_mm_s", "high")],
     ),
     "drive_motor_fault": FailureProfile(
-        "chairlift", 14, (3, 24),
+        "chairlift", 7, (3, 24),
         ["Drive trip on overcurrent during morning start",
          "Main motor running hot, VFD fault code",
          "Motor will not come up to speed"],
@@ -120,7 +121,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("vibration_mm_s", "high")],
     ),
     "hydraulic_leak": FailureProfile(
-        "snowcat", 28, (2, 12),
+        "snowcat", 14, (2, 12),
         ["Hydraulic oil leaking from blade cylinder",
          "Leak at tiller hose fitting, oil on snow",
          "Hydraulic pressure dropping, reservoir low"],
@@ -128,7 +129,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
          ("CAT-2103", "O-ring kit")],
     ),
     "engine_overheat": FailureProfile(
-        "snowcat", 16, (2, 10),
+        "snowcat", 8, (2, 10),
         ["Engine temp warning on long climb, coolant low",
          "Overheating on long grooming shifts",
          "Radiator packed with snow, overheat alarm"],
@@ -142,7 +143,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("CAT-2301", "Grouser bar"), ("CAT-2302", "Track belt section")],
     ),
     "nozzle_clog": FailureProfile(
-        "snow_gun", 60, (0.5, 3),
+        "snow_gun", 30, (0.5, 3),
         ["Nozzles clogged, poor spray pattern",
          "Several nozzles plugged with sediment",
          "Uneven spray pattern, wet snow"],
@@ -150,7 +151,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("water_pressure_bar", "high"), ("air_flow_m3_min", "low")],
     ),
     "valve_freeze": FailureProfile(
-        "snow_gun", 40, (1, 6),
+        "snow_gun", 20, (1, 6),
         ["Water valve frozen shut overnight",
          "Valve will not open, iced up",
          "Drain valve froze, gun will not start"],
@@ -158,7 +159,7 @@ FAILURE_PROFILES: dict[str, FailureProfile] = {
         [("water_pressure_bar", "low"), ("air_flow_m3_min", "low")],
     ),
     "hose_burst": FailureProfile(
-        "snow_gun", 22, (1, 5),
+        "snow_gun", 11, (1, 5),
         ["Supply hose burst at hydrant",
          "Hose split at coupling, water spraying",
          "Burst hose at hydrant connection"],
@@ -180,8 +181,8 @@ PREVENTIVE_BASE_COUNT = 80
 
 # --- Planted gap rates (section 11) ---------------------------------------------------------
 
-FREE_TEXT_ASSET_REF_SHARE = 0.15  # of all work orders
-MISSING_FAILURE_MODE_SHARE = 0.10  # of corrective work orders
+FREE_TEXT_ASSET_REF_SHARE = 0.30  # of all work orders
+MISSING_FAILURE_MODE_SHARE = 0.20  # of corrective work orders
 MISSING_LABOR_OR_TECHNICIAN_SHARE = 0.08  # of corrective work orders
 UNLINKED_PARTS_ISSUE_SHARE = 0.12  # of parts issues
 BARE_NUMBER_REFS = 3  # free-text refs that are just a number, so several assets match
@@ -191,6 +192,14 @@ RECENT_WINDOW = (datetime(2026, 8, 10), datetime(2026, 9, 20))
 COMPLETED_BEFORE_REPORTED = 2  # completed_at is the wrong one of the two
 REPORTED_AFTER_COMPLETED = 2  # reported_at is the wrong one (say, logged with the wrong date afterwards)
 DUPLICATED_WORK_ORDERS = 1
+CARELESS_TECHNICIANS = 2  # this many technicians cause most of the missing labor or technician entries
+CARELESS_SHARE = 0.75
+IMPLAUSIBLE_LABOR = 2  # one 0, one typed without its decimal point and far too large
+MISSING_WORK_TYPE = 2
+UNKNOWN_WORK_ORDER_PARTS = 2  # parts booked to a mistyped work order number
+SENSOR_ERROR_CODE = "-999"
+SENSOR_ERROR_READINGS = 6  # 3 days
+STUCK_READINGS = 20  # 10 days
 
 
 # --- Internal working records ---------------------------------------------------------------
@@ -331,9 +340,12 @@ def _build_work_orders(rng: random.Random, assets: list[GenAsset]) -> list[GenWo
             labor_hours=round(hours * rng.uniform(0.8, 1.0), 1),
         ))
 
+    _separate_lookalikes(drafts)
     drafts.sort(key=lambda w: (w.reported_at, w.asset.asset_id))
     for index, work_order in enumerate(drafts):
-        work_order.work_order_id = f"WO-{10001 + index}"
+        # Every third number is followed by an unused one, like cancelled jobs in a real system. The
+        # planted double entry takes one of these, so it sits next to the job it repeats.
+        work_order.work_order_id = f"WO-{10001 + index + index // 3}"
         work_order.written = {
             "work_order_id": work_order.work_order_id,
             "asset_ref": work_order.asset.asset_id,
@@ -346,6 +358,53 @@ def _build_work_orders(rng: random.Random, assets: list[GenAsset]) -> list[GenWo
             "labor_hours": f"{work_order.labor_hours:.1f}",
         }
     return drafts
+
+
+def _separate_lookalikes(work_orders: list[GenWorkOrder]) -> None:
+    """Move jobs apart when chance puts the same symptom on the same asset within a few hours, so the
+    only possible double entry in the data is the planted one."""
+    placed: dict[tuple[str, str], list[datetime]] = {}
+    for work_order in work_orders:
+        taken = placed.setdefault((work_order.asset.asset_id, work_order.symptom_text), [])
+        while any(abs(work_order.reported_at - other) < timedelta(hours=6) for other in taken):
+            work_order.reported_at -= timedelta(days=1)
+            work_order.completed_at -= timedelta(days=1)
+        taken.append(work_order.reported_at)
+
+
+def _plant_sensor_faults(rng: random.Random, rows: list[list[str]]) -> list[dict]:
+    """One sensor writes an error code for a few days, and one on another asset gets stuck."""
+    series: dict[tuple[str, str], list[list[str]]] = {}
+    for row in rows:
+        series.setdefault((row[0], row[2]), []).append(row)
+
+    def pick_run(keys: list[tuple[str, str]], length: int) -> tuple[list[list[str]], int]:
+        while True:  # until the run lies inside one season
+            readings = series[rng.choice(keys)]
+            start = rng.randrange(len(readings) - length)
+            first, last = (datetime.fromisoformat(readings[i][1]) for i in (start, start + length - 1))
+            if last - first == timedelta(hours=READING_INTERVAL_HOURS * (length - 1)):
+                return readings, start
+
+    readings, start = pick_run(sorted(series), SENSOR_ERROR_READINGS)
+    for row in readings[start:start + SENSOR_ERROR_READINGS]:
+        row[3] = SENSOR_ERROR_CODE
+    planted = [{"kind": "sensor_error_value", "source": "sensor_readings", "record_id": readings[start][0],
+                "metric": readings[start][2], "readings": SENSOR_ERROR_READINGS}]
+
+    others = [key for key in sorted(series) if key[0] != readings[start][0]]
+    readings, start = pick_run(others, STUCK_READINGS)
+    end = start + STUCK_READINGS
+    for row in readings[start:end]:
+        row[3] = readings[start][3]
+    # A neighbouring reading may happen to have the same value; it belongs to the same run.
+    while start > 0 and readings[start - 1][3] == readings[start][3]:
+        start -= 1
+    while end < len(readings) and readings[end][3] == readings[start][3]:
+        end += 1
+    planted.append({"kind": "stuck_sensor", "source": "sensor_readings", "record_id": readings[start][0],
+                    "metric": readings[start][2], "readings": end - start})
+    return planted
 
 
 def _build_parts_issues(rng: random.Random, work_orders: list[GenWorkOrder]) -> list[GenPartsIssue]:
@@ -509,12 +568,21 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
             "symptom_text": work_order.symptom_text,
         })
 
-    for work_order in rng.sample(eligible_corrective,
-                                 round(MISSING_LABOR_OR_TECHNICIAN_SHARE * len(corrective))):
-        missing = rng.choice(["labor_hours", "technician"])
+    # Missing paperwork clusters by person: a couple of technicians rarely fill in their hours.
+    careless = rng.sample(TECHNICIANS, CARELESS_TECHNICIANS)
+    theirs = [w for w in eligible_corrective if w.technician in careless]
+    others = [w for w in eligible_corrective if w.technician not in careless]
+    missing_count = round(MISSING_LABOR_OR_TECHNICIAN_SHARE * len(corrective))
+    from_careless = min(len(theirs), round(CARELESS_SHARE * missing_count))
+    for work_order in (rng.sample(theirs, from_careless)
+                       + rng.sample(others, missing_count - from_careless)):
+        missing = ("labor_hours" if work_order.technician in careless
+                   else rng.choice(["labor_hours", "technician"]))
         work_order.written[missing] = ""
         planted["missing_labor_or_technician"].append(
-            {"work_order_id": work_order.work_order_id, "missing": missing})
+            {"work_order_id": work_order.work_order_id, "missing": missing,
+             "true_technician": work_order.technician})
+    planted["careless_technicians"] = sorted(careless)
 
     for issue in rng.sample(issues, round(UNLINKED_PARTS_ISSUE_SHARE * len(issues))):
         issue.linked = False
@@ -536,6 +604,65 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
                                      "wrong_field": "reported_at",
                                      "true_value": _iso(work_order.reported_at)})
 
+    # Problems people and loggers cause in any system. Each goes on a work order with no other gap.
+    used = with_gaps | {a["record_id"] for a in planted["anomalies"]} | {
+        p.work_order.work_order_id for p in issues if not p.linked}
+    untouched = [w for w in corrective if w.work_order_id not in used
+                 # 29 February doesn't exist in most mistyped years, so it would read as unparseable.
+                 and (w.completed_at.month, w.completed_at.day) != (2, 29)
+                 and w.labor_hours > 2.0 and w.completed_at - w.reported_at > timedelta(hours=1)]
+    all_ids = {w.work_order_id for w in work_orders}
+
+    def next_id(work_order: GenWorkOrder) -> str:
+        return f"WO-{int(work_order.work_order_id[3:]) + 1}"
+
+    submitted_twice, reported_twice = rng.sample(
+        [w for w in untouched if next_id(w) not in all_ids], 2)
+    picked = iter(rng.sample([w for w in untouched if w not in (submitted_twice, reported_twice)],
+                             1 + IMPLAUSIBLE_LABOR + MISSING_WORK_TYPE))
+
+    def plant(kind: str, source: str, record_id: str, **details: str) -> None:
+        planted["anomalies"].append({"kind": kind, "source": source, "record_id": record_id, **details})
+
+    work_order = next(picked)
+    true_value = work_order.written["completed_at"]
+    year = work_order.completed_at.year
+    work_order.written["completed_at"] = true_value.replace(str(year), str(year)[:2] + str(year)[:1:-1], 1)
+    plant("future_date", "work_orders", work_order.work_order_id, field="completed_at",
+          written=work_order.written["completed_at"], true_value=true_value)
+    for number in range(IMPLAUSIBLE_LABOR):
+        work_order = next(picked)
+        true_value = work_order.written["labor_hours"]
+        work_order.written["labor_hours"] = "0" if number == 0 else f"{work_order.labor_hours * 100:.0f}"
+        plant("implausible_value", "work_orders", work_order.work_order_id, field="labor_hours",
+              written=work_order.written["labor_hours"], true_value=true_value)
+    for _ in range(MISSING_WORK_TYPE):
+        work_order = next(picked)
+        work_order.written["work_type"] = ""
+        plant("missing_work_type", "work_orders", work_order.work_order_id, true_value="corrective")
+
+    # One form is submitted twice, so the copy differs only in its number. Another job is reported again
+    # a little later, while it is still open, by someone else: from the records alone it could also be
+    # a second failure.
+    extra_rows: dict[str, dict[str, str]] = {}
+    for first_entry in (submitted_twice, reported_twice):
+        second_id = next_id(first_entry)
+        extra_rows[first_entry.work_order_id] = {**first_entry.written, "work_order_id": second_id}
+        plant("double_entry" if first_entry is submitted_twice else "possible_double_entry",
+              "work_orders", second_id, same_job_as=first_entry.work_order_id)
+    extra_rows[reported_twice.work_order_id].update(
+        reported_at=_iso(reported_twice.reported_at + timedelta(minutes=5 * rng.randint(1, 10))),
+        technician=rng.choice([t for t in TECHNICIANS if t != reported_twice.technician]))
+
+    linked = [p for p in issues if p.linked]
+    mistyped: dict[str, str] = {}
+    for issue in rng.sample(linked, UNKNOWN_WORK_ORDER_PARTS):
+        true_id = issue.work_order.work_order_id
+        mistyped[issue.issue_id] = true_id.replace("WO-10", "WO-01", 1)  # two digits swapped
+        plant("unknown_work_order", "parts_issues", issue.issue_id,
+              written=mistyped[issue.issue_id], true_value=true_id)
+    planted["anomalies"] += _plant_sensor_faults(rng, sensor_rows)
+
     for asset_type, info in sorted(domain.items()):
         if not info.get("sensor_normal_ranges"):
             planted["missing_source"].append({
@@ -556,6 +683,8 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         work_order_rows.append(work_order.written)
         if work_order in duplicated:
             work_order_rows.append(dict(work_order.written))
+        if work_order.work_order_id in extra_rows:
+            work_order_rows.append(extra_rows[work_order.work_order_id])
 
     _write_csv(out / "assets.csv",
                ["asset_id", "asset_name", "asset_type", "location", "installed_on"],
@@ -567,7 +696,8 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
                [[row[c] for c in wo_columns] for row in work_order_rows])
     _write_csv(out / "parts_issues.csv",
                ["issue_id", "work_order_id", "part_number", "part_description", "quantity", "issued_at"],
-               [[p.issue_id, p.work_order.work_order_id if p.linked else "", p.part_number,
+               [[p.issue_id, mistyped.get(p.issue_id, p.work_order.work_order_id) if p.linked else "",
+                 p.part_number,
                  p.part_description, str(p.quantity), _iso(p.issued_at)] for p in issues])
     _write_csv(out / "sensor_readings.csv", ["asset_id", "measured_at", "metric", "value"], sensor_rows)
 
@@ -575,8 +705,11 @@ def generate(out_folder: Path | str, seed: int | None = None) -> dict:
         "assets": len(assets),
         "work_order_rows": len(work_order_rows),
         "work_orders": len(work_orders),
-        "corrective_work_orders": len(corrective),
+        # As the tool should count them: without the ones whose work_type was blanked, the form that was
+        # submitted twice once, and the possible double entry as its own event.
+        "corrective_work_orders": len(corrective) - MISSING_WORK_TYPE + 1,
         "preventive_work_orders": len(work_orders) - len(corrective),
+        "missing_work_type": MISSING_WORK_TYPE,
         "parts_issues": len(issues),
         "sensor_readings": len(sensor_rows),
         "free_text_asset_ref": len(planted["free_text_asset_ref"]),
