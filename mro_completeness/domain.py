@@ -63,6 +63,11 @@ class Domain:
         return not low <= value <= high
 
 
+def in_words(identifier: str) -> str:
+    """An identifier as a person would read it: 'seal_leak' -> 'seal leak'."""
+    return identifier.replace("_", " ")
+
+
 def keyword_in_text(keyword: str, text: str) -> bool:
     return re.search(rf"\b{re.escape(keyword)}\b", text, re.IGNORECASE) is not None
 

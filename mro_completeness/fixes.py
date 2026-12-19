@@ -20,7 +20,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from mro_completeness.domain import Domain
+from mro_completeness.domain import Domain, in_words
 from mro_completeness.linking import (
     NO_ADJUSTMENTS,
     Adjustments,
@@ -102,6 +102,10 @@ class RankedFix:
 
 def _work_orders(n: int) -> str:
     return f"{n} work order" if n == 1 else f"{n} work orders"
+
+
+def _quoted(words: tuple[str, ...]) -> str:
+    return "'" + " ".join(words) + "'"
 
 
 def _ids(ids: list[str]) -> str:
@@ -210,35 +214,36 @@ def _asset_candidate(raw: str, asset: Asset, by_words: bool, work_orders: list[W
     evidence_for: list[str] = []
     evidence_against: list[str] = []
     words, numbers = _ref_tokens(raw)
+    asset_type = in_words(asset.asset_type or "unknown type")
     if by_words:
-        evidence_for.append(f"Text match: '{raw}' fits {asset.asset_id} ({asset.asset_name}, "
-                            f"{asset.asset_type}) by its ID, name or type")
+        described = ", ".join(d for d in (asset.asset_name, asset_type) if d)
+        evidence_for.append(f"Text match: '{raw}' fits {asset.asset_id} ({described}) by its ID, name or type")
     else:
         evidence_for.append(f"Number match: {', '.join(map(str, numbers))} is in {asset.asset_id}'s "
                             f"ID or name")
         if words:
-            evidence_against.append(f"The words {list(words)} fit nothing in {asset.asset_id}'s ID, "
+            evidence_against.append(f"{_quoted(words)} fits nothing in {asset.asset_id}'s ID, "
                                     f"name or type")
         else:
             evidence_against.append("Only a number was written, and other assets share it")
     _for_and_against(
         {w.work_order_id: checks.part_issued_for_type(w, asset.asset_type) for w in work_orders},
-        f"A {asset.asset_type} part was issued within 24 h",
-        f"No {asset.asset_type} part was issued within 24 h",
+        f"A part for {asset_type} assets was issued within 24 h",
+        f"No part for {asset_type} assets was issued within 24 h",
         evidence_for, evidence_against)
     abnormal = {w.work_order_id: checks.readings_abnormal(w, asset) for w in work_orders}
     _for_and_against({w: bool(v) for w, v in abnormal.items() if v is not None},
-                     f"{asset.asset_id} sensor readings look abnormal before reported_at",
-                     f"{asset.asset_id} sensor readings look normal before reported_at",
+                     f"{asset.asset_id} sensor readings look abnormal before the report",
+                     f"{asset.asset_id} sensor readings look normal before the report",
                      evidence_for, evidence_against)
     no_readings = [w for w, v in abnormal.items() if v is None]
     if no_readings:
-        evidence_against.append(f"No {asset.asset_id} sensor readings before reported_at "
+        evidence_against.append(f"No {asset.asset_id} sensor readings before the report "
                                 f"({_ids(no_readings)})")
     _for_and_against(
         {w.work_order_id: checks.symptom_fits_type(w, asset.asset_type) for w in work_orders},
-        f"Symptom or failure mode fits {asset.asset_type} failure modes",
-        f"Symptom or failure mode fits no {asset.asset_type} failure mode",
+        f"Symptom or failure mode fits {asset_type} failure modes",
+        f"Symptom or failure mode fits no {asset_type} failure mode",
         evidence_for, evidence_against)
     return Candidate(asset.asset_id, evidence_for, evidence_against)
 
@@ -299,6 +304,7 @@ def failure_mode_candidates(event: Event, domain: Domain) -> dict[str, dict[str,
 
 def _mode_candidate(mode: str, matches: dict[str, tuple[Event, dict[str, list[str]]]]) -> Candidate:
     """matches: work_order_id -> (event, {asset_type: keywords})."""
+    mode_words = in_words(mode)
     evidence_for: list[str] = []
     evidence_against: list[str] = []
     by_keyword: dict[str, list[str]] = {}
@@ -307,17 +313,17 @@ def _mode_candidate(mode: str, matches: dict[str, tuple[Event, dict[str, list[st
             for keyword in keywords:
                 by_keyword.setdefault(keyword, []).append(work_order_id)
     for keyword, ids in sorted(by_keyword.items()):
-        evidence_for.append(f"Symptom keyword '{keyword}' (rule for {mode} in the failure modes file) "
+        evidence_for.append(f"The symptom text has '{keyword}', a keyword for {mode_words} "
                             f"({_ids(sorted(set(ids)))})")
     linked = {w: e for w, (e, _) in matches.items() if e.asset is not None}
     unlinked = [w for w, (e, _) in matches.items() if e.asset is None]
     for work_order_id, event in linked.items():
-        evidence_for.append(f"{mode} is a failure mode of {event.asset_type}, the type of "
+        evidence_for.append(f"{mode_words.capitalize()} is a failure mode of {in_words(event.asset_type or '')}, the type of "
                             f"{event.asset.asset_id} ({work_order_id})")  # type: ignore[union-attr]
     if unlinked:
         types = sorted({t for w in unlinked for t in matches[w][1]})
-        evidence_against.append(f"Asset not linked, so it can't be checked that {mode} "
-                                f"(a {', '.join(types)} failure mode) fits the asset ({_ids(unlinked)})")
+        evidence_against.append(f"Asset not linked, so it can't be checked that {mode_words} "
+                                f"(a failure mode of {', '.join(map(in_words, types))}) fits the asset ({_ids(unlinked)})")
     return Candidate(mode, evidence_for, evidence_against)
 
 
@@ -350,7 +356,7 @@ def _infer_failure_mode_fixes(events: list[Event], domain: Domain) -> tuple[list
         ids = tuple(sorted(matches))
         proposals.append(Proposal(
             f"{INFER_FAILURE_MODE}:{mode}", INFER_FAILURE_MODE,
-            f"Set failure mode to {mode} where the symptom text names it ({_work_orders(len(ids))})", why,
+            f"Set failure mode to {in_words(mode)} where the symptom text names it ({_work_orders(len(ids))})", why,
             ids, (_mode_candidate(mode, matches),),
             (Adjustments(failure_mode_for_work_order={w: mode for w in ids}),)))
     unmatched = [Unmatched(INFER_FAILURE_MODE, text, tuple(sorted(ids))) for text, ids in no_match.items()]
@@ -396,12 +402,12 @@ def _work_order_candidate(work_order: WorkOrder, issues: list[PartsIssue], index
                                     f"{side} (within 24 h)")
         part_type = domain.asset_type_of_part(issue.part_number)
         if part_type is None:
-            evidence_against.append(f"Part number {issue.part_number} has no known asset type prefix")
+            evidence_against.append(f"Part number {issue.part_number} doesn't show which asset type it is for")
         elif asset is None:
             evidence_against.append(f"{work_order.work_order_id}'s asset is not linked, so it can't be "
-                                    f"checked that part {issue.part_number} ({part_type}) belongs to it")
+                                    f"checked that part {issue.part_number} ({in_words(part_type)}) belongs to it")
         else:
-            evidence_for.append(f"Part number {issue.part_number} belongs to asset type {part_type}, "
+            evidence_for.append(f"Part number {issue.part_number} is for {in_words(part_type)} assets, "
                                 f"the type of {asset.asset_id}")
     return Candidate(work_order.work_order_id, evidence_for, evidence_against)
 
@@ -454,7 +460,7 @@ def _fill_from_records_fixes(events: list[Event], config: TaskConfig,
         if ids:
             proposals.append(Proposal(
                 f"{FILL_FROM_RECORDS}:{name}", FILL_FROM_RECORDS,
-                f"Look up {name} for {_work_orders(len(ids))} in other records",
+                f"Look up {requirement.field_in_words or in_words(name)} for {_work_orders(len(ids))} in other records",
                 requirement.why_the_agent_needs_this, ids, (),
                 (Adjustments(assumed_recorded={w: frozenset({name}) for w in ids}),)))
     return proposals
@@ -667,9 +673,9 @@ def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
                        if s[1] == asset_type and requirement_id in requirements_of[s[0]]]
             if blocked:
                 items.append(CollectItem(
-                    COLLECT_SOURCE, f"Start collecting {source} for asset type {asset_type}",
-                    f"No {asset_type} asset has any {source} records, so no cleaning can supply "
-                    f"{requirement_id}. " + REQUIREMENTS[requirement_id].why_the_agent_needs_this,
+                    COLLECT_SOURCE, f"Start collecting {in_words(source)} for {in_words(asset_type)} assets",
+                    f"No {in_words(asset_type)} asset has any {in_words(source)}, so cleaning can't help. "
+                    + REQUIREMENTS[requirement_id].why_the_agent_needs_this,
                     blocked))
 
     minimum = config.settings.min_usable_events
@@ -695,33 +701,35 @@ def collecting_items(index: LinkingIndex, domain: Domain, config: TaskConfig,
         if not blocked:
             continue
         waiting_is_enough = all(counts[s].usable + usable_after_waiting[s] >= minimum for s in blocked)
-        action = (f"Wait for recent {mode} repairs on {asset_type} to finish their follow-up"
-                  if waiting_is_enough else f"Collect more examples of {mode} on {asset_type}")
-        usable = ", ".join(f"{counts[s].usable} of {minimum}{' usable' if i == 0 else ''} for {s[0]}"
-                           for i, s in enumerate(blocked))
+        mode_words, type_words = in_words(mode), in_words(asset_type)
+        title = (f"Wait for recent {mode_words} repairs on {type_words} assets to finish their follow-up"
+                 if waiting_is_enough else f"Collect more examples of {mode_words} on {type_words} assets")
         items.append(CollectItem(
-            COLLECT_EXAMPLES, f"{action}: {usable}",
-            f"The agent needs {minimum} usable examples per task to be trained and tested on {mode}. "
-            + " ".join(_shortfall(s[0], counts[s], usable_after_waiting[s], config) for s in blocked)
-            + " These counts assume every suggested fix with a single candidate is accepted.",
+            COLLECT_EXAMPLES, title,
+            f"The agent needs {minimum} usable examples per task to be trained and tested on {mode_words}. "
+            + " ".join(_shortfall(s[0], counts[s], usable_after_waiting[s], config) for s in blocked),
             blocked))
     return sorted(items, key=lambda item: (-len(item.scenarios_blocked), item.title))
 
 
 def _shortfall(task_id: str, counts: ScenarioCounts, usable_after_waiting: int, config: TaskConfig) -> str:
-    """Why one task is short: what its other events fail, and how far waiting alone would get it."""
+    """How many usable examples one task has, what its other events lack, and how far waiting would get it.
+
+    Counted with every single-candidate fix accepted, like usable_if_fixed.
+    """
     minimum = config.settings.min_usable_events
-    fails = ", ".join(f"{n} fail{'s' if n == 1 else ''} {r}" for r, n in counts.unmet.items() if n)
-    if counts.events_total:
-        text = (f"{task_id}: {counts.usable} of {counts.events_total} "
-                f"event{'' if counts.events_total == 1 else 's'} usable{f' ({fails})' if fails else ''}.")
-    else:
-        text = f"{task_id}: no events to use yet."
+    task = in_words(task_id).capitalize()
+    text = f"{task} has {counts.usable}"
+    not_usable = counts.events_total - counts.usable
+    if not_usable:
+        lacking = ", ".join(f"{REQUIREMENTS[r].when_unmet} ({n})" for r, n in counts.unmet.items() if n)
+        text += f"; {not_usable} more event{'' if not_usable == 1 else 's'} can't be used: {lacking}"
+    text += "."
     if usable_after_waiting:
         total = counts.usable + usable_after_waiting
         one = usable_after_waiting == 1
         outcome = "enough without new examples" if total >= minimum else f"still short of {minimum}"
-        text += (f" {usable_after_waiting} more event{' is' if one else 's are'} still inside "
+        text += (f" {usable_after_waiting} recent repair{' is' if one else 's are'} still inside "
                  f"{'its' if one else 'their'} {config.settings.follow_up_days}-day follow-up window; waiting "
                  f"would bring this to {total}, {outcome}.")
     return text
